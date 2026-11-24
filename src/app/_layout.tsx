@@ -1,0 +1,69 @@
+// Root of the app: loads fonts, keeps the splash screen up until ready,
+// wraps everything in the app-wide providers and defines the screen stack.
+import { useEffect } from 'react';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold, useFonts } from '@expo-google-fonts/dm-sans';
+import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display';
+import { ThemeProvider, useTheme } from '@/context/ThemeContext';
+import { ToastProvider } from '@/context/ToastContext';
+import { AuthProvider } from '@/context/AuthContext';
+import { CartProvider } from '@/context/CartContext';
+import { fonts } from '@/lib/theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold, DMSerifDisplay_400Regular,
+  });
+
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded, error]);
+
+  // If fonts fail to load the app still works with the system font
+  if (!loaded && !error) return null;
+
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <CartProvider>
+              <RootStack />
+            </CartProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function RootStack() {
+  const { colors, scheme } = useTheme();
+  return (
+    <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerStyle:         { backgroundColor: colors.card },
+          headerTintColor:     colors.primary,
+          headerTitleStyle:    { fontFamily: fonts.semibold, color: colors.text },
+          headerShadowVisible: false,
+          contentStyle:        { backgroundColor: colors.background },
+          headerBackTitle:     'Back',
+        }}>
+        <Stack.Screen name="(tabs)"            options={{ headerShown: false }} />
+        <Stack.Screen name="cactus/[id]"       options={{ title: 'Details' }} />
+        <Stack.Screen name="checkout"          options={{ title: 'Checkout' }} />
+        <Stack.Screen name="order/[id]"        options={{ title: 'Order' }} />
+        <Stack.Screen name="login"             options={{ title: 'Welcome', presentation: 'modal' }} />
+        <Stack.Screen name="admin/cactus-form" options={{ title: 'Cactus' }} />
+        <Stack.Screen name="+not-found"        options={{ title: 'Not found' }} />
+      </Stack>
+    </>
+  );
+}

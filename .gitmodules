@@ -1,0 +1,4 @@
+[submodule "website"]
+	path = website
+	url = https://github.com/rahulghosh111111/MyWebsite.com.git
+	branch = main

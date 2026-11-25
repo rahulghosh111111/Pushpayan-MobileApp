@@ -29,6 +29,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "backend:update": "node scripts/update-backend.mjs",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",

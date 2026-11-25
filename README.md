@@ -54,10 +54,32 @@ The app has **no backend of its own**. It uses the website's backend
 **Settings files:** the backend's `.env` holds the secrets (database, JWT, Razorpay
 secret) and stays on the server. This app's `.env` only says where the backend is.
 
+### Linked on GitHub too
+
+This repo includes the website repo (`rahulghosh111111/MyWebsite.com`) as a **git
+submodule** in the `website/` folder. The link records exactly which website and backend
+version the app works with, so the two repos can't silently drift apart.
+
+- **On the computer where you edit the website** (`PoojaNew`), `.env` points
+  `CACTUSMART_BACKEND_DIR` at `../PoojaNew/backend`. The app always runs your latest
+  backend edits, and `npm run dev` tells you whether they match the linked version.
+- **On a fresh computer**, leave `CACTUSMART_BACKEND_DIR` empty. `npm run dev` then uses
+  the linked copy in `website/backend`.
+- **After you push website or backend changes**, move the link to the new version:
+  ```powershell
+  npm run backend:update
+  ```
+  ```powershell
+  git push
+  ```
+  `backend:update` fetches the newest website version from GitHub and saves the new link
+  as a commit. If nothing changed, it says "Already up to date".
+- Don't edit files inside `website/`. Edit the website in its own repo (`PoojaNew`),
+  push, then run `npm run backend:update`.
+
 ## Run everything (development)
 
-You need **Node.js 20+**, the CactusMart backend set up as described in the website's
-README (`PoojaNew`), and the free **Expo Go** app on your phone
+You need **Node.js 20+** and the free **Expo Go** app on your phone
 ([Android](https://play.google.com/store/apps/details?id=host.exp.exponent) /
 [iPhone](https://apps.apple.com/app/expo-go/id982107779)).
 
@@ -70,6 +92,13 @@ npm install
 Copy-Item .env.example .env
 ```
 
+**On a fresh computer**, also:
+1. Clone with the linked website included: `git clone --recurse-submodules <app repo URL>`.
+   If you already cloned, `npm run dev` downloads it for you.
+2. Create the backend's settings and database once, as described in `website/README.md`:
+   copy `website/backend/.env.example` to `.env`, then run
+   `npm --prefix website/backend run db:init`.
+
 Then, each time, run this one command. It starts the **database**, the **backend** and the
 **app** together:
 
@@ -80,8 +109,8 @@ npm run dev
 - If the backend is already running (e.g. you started it from the website project),
   `npm run dev` reuses it instead of starting a second copy.
 - Backend log lines appear with a `[backend]` tag. Press **Ctrl+C** to stop everything.
-- The backend folder comes from `CACTUSMART_BACKEND_DIR` in `.env` (default
-  `../PoojaNew/backend`). Change it if you move the folders.
+- The backend folder comes from `CACTUSMART_BACKEND_DIR` in `.env`. Empty means the
+  linked copy in `website/backend`.
 
 **Open it on your phone.** Put the phone on the **same Wi-Fi** as the computer, then:
 - Android: scan the QR code with Expo Go.
@@ -107,7 +136,7 @@ the backend, it allows that address automatically (CORS).
 
 | Variable | Purpose |
 |----------|---------|
-| `CACTUSMART_BACKEND_DIR` | Where the backend code is (default `../PoojaNew/backend`). Used by `npm run dev` only; not built into the app. |
+| `CACTUSMART_BACKEND_DIR` | Which backend `npm run dev` starts. Empty = the linked copy in `website/backend`; on your editing computer `../PoojaNew/backend`. Not built into the app. |
 | `EXPO_PUBLIC_API_URL` | Backend address. Leave empty in development. Set it to your deployed `https://` API for real users. |
 | `EXPO_PUBLIC_UPI_ID` | Your UPI ID for manual payments. Shows a "Pay ₹… in a UPI app" button at checkout, pre-filled with the amount. |
 
@@ -122,7 +151,10 @@ secrets here.
 ## Project structure
 
 ```
+website/                      The website repo, linked as a git submodule (don't edit here)
+metro.config.js               Keeps website/ out of the app's bundle
 scripts/dev.mjs               `npm run dev`: starts database + backend + app together
+scripts/update-backend.mjs    `npm run backend:update`: link to the newest website version
 src/
 ├── app/                      Screens (Expo Router: file = screen)
 │   ├── _layout.tsx           Fonts, splash screen, providers, screen stack
@@ -143,6 +175,7 @@ src/
 | Command | What it does |
 |---------|--------------|
 | `npm run dev` | Start the database, backend and app together (QR code for Expo Go) |
+| `npm run backend:update` | Link the app to the newest website/backend version on GitHub (then `git push`) |
 | `npx expo start` | Start only the app (when the backend is already running elsewhere) |
 | `npx expo start --web` | Browser preview |
 | `npm run typecheck` | TypeScript check |

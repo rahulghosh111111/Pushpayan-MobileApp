@@ -1,7 +1,9 @@
 // npm run dev: start the CactusMart database, the shared backend and this app
 // together, all connected.
 //
-//   1. Reads CACTUSMART_BACKEND_DIR from this app's .env (default ../PoojaNew/backend).
+//   1. Finds the backend: CACTUSMART_BACKEND_DIR from this app's .env if set (on the
+//      computer where you edit the website, e.g. ../PoojaNew/backend), otherwise the
+//      linked copy in website/backend (the website repo, added as a git submodule).
 //   2. Starts the backend's local database (npm run db:start), if the backend has one.
 //   3. Starts the backend (npm run dev, auto-restarts when you edit backend code),
 //      unless it is already running.
@@ -30,13 +32,37 @@ function readEnv(file) {
 }
 
 const appEnv     = { ...readEnv(path.join(ROOT, '.env')), ...process.env };
-const backendDir = path.resolve(ROOT, appEnv.CACTUSMART_BACKEND_DIR || '../PoojaNew/backend');
+const LINKED     = path.join(ROOT, 'website');               // git submodule: the website repo
+const customDir  = appEnv.CACTUSMART_BACKEND_DIR?.trim();
+const backendDir = customDir ? path.resolve(ROOT, customDir) : path.join(LINKED, 'backend');
 const backendPkg = path.join(backendDir, 'package.json');
+const git = (args, cwd = ROOT) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+
+// Fresh clone without --recurse-submodules: download the linked website repo
+if (!customDir && !fs.existsSync(backendPkg)) {
+  console.log('[dev] Downloading the linked website repo (git submodule)…');
+  spawnSync('git', ['submodule', 'update', '--init', 'website'], { cwd: ROOT, stdio: 'inherit' });
+}
 
 if (!fs.existsSync(path.join(backendDir, 'server.js')) || !fs.existsSync(backendPkg)) {
   console.error(`\n❌ CactusMart backend not found at ${backendDir}`);
-  console.error('   Set CACTUSMART_BACKEND_DIR in this app\'s .env to the backend folder.\n');
+  console.error('   Set CACTUSMART_BACKEND_DIR in this app\'s .env to the backend folder,');
+  console.error('   or run:  git submodule update --init website\n');
   process.exit(1);
+}
+
+/** Compare the backend you run with the website version this app repo is linked to. */
+function versionNote() {
+  // "160000 <commit> 0	website": the website version this app repo records
+  const linked = git(['ls-files', '-s', 'website']).stdout.split(/\s+/)[1];
+  if (!linked) return null;
+  const repoRoot = git(['rev-parse', '--show-toplevel'], backendDir).stdout.trim();
+  const running  = git(['rev-parse', 'HEAD'], backendDir).stdout.trim();
+  if (!repoRoot || !running) return null;
+  const dirty = git(['status', '--porcelain', '--', '.'], backendDir).stdout.trim() !== '';
+  if (running === linked && !dirty) return `✅ Backend matches the website version this app is linked to (${linked.slice(0, 7)}).`;
+  return `ℹ️  Backend in ${repoRoot} is at ${running.slice(0, 7)}${dirty ? ' + unsaved changes' : ''}; `
+       + `this app repo links ${linked.slice(0, 7)}. After you push website changes, run:  npm run backend:update`;
 }
 
 const backendEnv  = readEnv(path.join(backendDir, '.env'));
@@ -53,6 +79,10 @@ async function ping(port) {
     return res.ok;
   } catch { return false; }
 }
+
+console.log(`${D} Backend: ${backendDir}`);
+const note = versionNote();
+if (note) console.log(`${D} ${note}`);
 
 // ── 1. Backend packages ──────────────────────────────────────
 if (!fs.existsSync(path.join(backendDir, 'node_modules'))) {

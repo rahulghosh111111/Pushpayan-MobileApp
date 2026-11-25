@@ -7,6 +7,8 @@ import { orderApi } from '@/api/services';
 import { CactusImage } from '@/components/CactusImage';
 import { Badge, Button, Card, Divider, ErrorState, Loading, Row, Screen, Txt } from '@/components/ui';
 import { useTheme } from '@/context/ThemeContext';
+import { useToast } from '@/context/ToastContext';
+import { usePayment } from '@/payments/PaymentContext';
 import { PAYMENT_LABELS, formatDate, money } from '@/lib/format';
 import { radius, space } from '@/lib/theme';
 import type { OrderDetail } from '@/lib/types';
@@ -15,6 +17,9 @@ import { orderStatusTone, paymentStatusLabel, paymentStatusTone } from '@/compon
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
+  const { showToast } = useToast();
+  const { payWithRazorpay } = usePayment();
+  const [paying, setPaying]     = useState(false);
   const [order, setOrder]       = useState<OrderDetail | null>(null);
   const [loading, setLoading]   = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -35,7 +40,23 @@ export default function OrderScreen() {
 
   const pending  = order.paymentStatus === 'pending_verification';
   const rejected = order.paymentStatus === 'rejected';
+  const unpaid   = order.paymentStatus === 'awaiting_payment';
   const eta = new Date(new Date(order.createdAt).getTime() + 5 * 86_400_000).toISOString();
+
+  // Re-open Razorpay for this order (the server reuses the same Razorpay order)
+  const payNow = async () => {
+    setPaying(true);
+    try {
+      const { razorpay } = await orderApi.pay(order.id);
+      const outcome = await payWithRazorpay(order.id, razorpay);
+      showToast(outcome === 'paid' ? 'Payment successful! Thank you 🌵' : 'Payment not completed', outcome === 'paid' ? 'success' : 'info');
+    } catch (err) {
+      showToast(errorMessage(err, 'Payment could not start'), 'error');
+    } finally {
+      setPaying(false);
+      load(true);
+    }
+  };
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
@@ -43,13 +64,20 @@ export default function OrderScreen() {
 
       <View style={{ alignItems: 'center', gap: 6 }}>
         <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt style={{ fontSize: 36 }}>{rejected ? '⚠️' : '🌵'}</Txt>
+          <Txt style={{ fontSize: 36 }}>{rejected ? '⚠️' : unpaid ? '💳' : '🌵'}</Txt>
         </View>
-        <Txt variant="display" style={{ textAlign: 'center' }}>{rejected ? 'Payment not verified' : pending ? 'Order received!' : 'Order confirmed!'}</Txt>
+        <Txt variant="display" style={{ textAlign: 'center' }}>
+          {rejected ? 'Payment not verified' : unpaid ? 'Payment not completed' : pending ? 'Order received!' : 'Order confirmed!'}
+        </Txt>
         <Txt variant="muted" style={{ textAlign: 'center' }}>
-          Thank you, {order.address.firstName}! {rejected ? 'Please contact us about this order.' : 'Your cacti will be packed with care.'}
+          {unpaid ? 'Your order is saved. Pay now to confirm it.'
+            : `Thank you, ${order.address.firstName}! ${rejected ? 'Please contact us about this order.' : 'Your cacti will be packed with care.'}`}
         </Txt>
       </View>
+
+      {unpaid && order.paymentMethod === 'razorpay' && (
+        <Button title={`Pay ${money(order.total)} now`} size="lg" loading={paying} onPress={payNow} />
+      )}
 
       {pending && (
         <Card style={{ backgroundColor: colors.warningSoft, borderColor: colors.warningSoft }}>
@@ -75,7 +103,7 @@ export default function OrderScreen() {
             <Badge label={paymentStatusLabel(order.paymentStatus)} tone={paymentStatusTone(order.paymentStatus)} />
           </View>
         </View>
-        <Txt variant="small">Placed {formatDate(order.createdAt)}{!pending && !rejected ? ` · expected by ${formatDate(eta)}` : ''}</Txt>
+        <Txt variant="small">Placed {formatDate(order.createdAt)}{!pending && !rejected && !unpaid ? ` · expected by ${formatDate(eta)}` : ''}</Txt>
       </Card>
 
       <Card style={{ gap: space.sm }}>
@@ -93,9 +121,9 @@ export default function OrderScreen() {
         <Divider />
         <Row label="Subtotal" value={money(order.subtotal)} />
         <Row label="Shipping" value={order.shipping === 0 ? 'FREE' : money(order.shipping)} />
-        <Row label="Tax" value={money(order.tax)} />
+        {order.tax > 0 && <Row label="Tax" value={money(order.tax)} />}
         <Divider />
-        <Row label={pending ? 'Total due' : 'Total'} value={money(order.total)} strong />
+        <Row label={pending || unpaid ? 'Total due' : 'Total'} value={money(order.total)} strong />
       </Card>
 
       <Card style={{ gap: 4 }}>
@@ -107,7 +135,7 @@ export default function OrderScreen() {
         </Txt>
         <Divider />
         <Txt variant="title">Payment</Txt>
-        <Txt variant="muted">{PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod}</Txt>
+        <Txt variant="muted">{PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod} · {paymentStatusLabel(order.paymentStatus)}</Txt>
       </Card>
 
       <Button title="Continue shopping" size="lg" onPress={() => router.dismissTo('/')} />

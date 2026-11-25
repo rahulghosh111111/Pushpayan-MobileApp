@@ -45,8 +45,36 @@ export interface MyBid {
   thumbnailUrl: string | null; status: BidStatus;
 }
 
-export type PaymentMethod = 'card' | 'paypal' | 'applepay' | 'googlepay';
-export type PaymentStatus = 'paid' | 'pending_verification' | 'rejected';
+// New orders use 'razorpay' or 'googlepay'. The others only appear on old orders.
+export type PaymentMethod = 'razorpay' | 'googlepay' | 'card' | 'paypal' | 'applepay';
+export type PaymentStatus = 'awaiting_payment' | 'paid' | 'pending_verification' | 'rejected';
+
+/** GET /api/config: shop-wide settings decided by the server. */
+export interface StoreConfig {
+  currency: string;          // 'INR'
+  shippingFreeFrom: number;  // ₹ subtotal from which shipping is free
+  shippingFee: number;       // ₹ otherwise
+  taxRate: number;           // 0.05 = 5%
+  onlinePayments: boolean;   // Razorpay is configured on the server
+  razorpayKeyId: string | null;
+}
+
+/** Everything Razorpay Checkout needs, as returned by the backend. */
+export interface RazorpayParams {
+  keyId: string;
+  razorpayOrderId: string;
+  amount: number;            // paise
+  currency: string;
+  name: string;
+  description: string;
+  prefill: { name: string; email: string; contact: string };
+}
+
+export interface RazorpaySuccess {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
 
 export interface OrderLine { cactusId: number; name: string; quantity: number; unitPrice: number; thumbnailUrl: string | null }
 
@@ -71,8 +99,13 @@ export interface OrderDetail {
 export interface CreateOrderPayload {
   items: { cactusId: number; quantity: number }[];
   address: Address;
-  paymentMethod: PaymentMethod;
-  transactionId?: string;
+  paymentMethod: 'razorpay' | 'googlepay';
+  transactionId?: string;      // required for googlepay
+}
+
+export interface CreatedOrder {
+  id: number; orderNumber: string; status: string; paymentStatus: PaymentStatus; total: number;
+  razorpay: RazorpayParams | null;   // set when paymentMethod is 'razorpay'
 }
 
 export interface WeeklyPoint { day: string; revenue: number; bidCount: number }

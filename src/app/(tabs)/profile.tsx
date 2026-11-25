@@ -126,10 +126,11 @@ export default function ProfileScreen() {
                 </View>
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                   <Badge label={order.orderStatus.replace(/_/g, ' ')} tone={orderStatusTone(order.orderStatus)} />
-                  {order.paymentMethod === 'googlepay' && (
-                    <Badge label={paymentStatusLabel(order.paymentStatus)} tone={paymentStatusTone(order.paymentStatus)} />
-                  )}
+                  <Badge label={paymentStatusLabel(order.paymentStatus)} tone={paymentStatusTone(order.paymentStatus)} />
                 </View>
+                {order.paymentStatus === 'awaiting_payment' && (
+                  <Txt variant="small" color={colors.warning}>💳 Not paid yet · tap to pay now</Txt>
+                )}
                 {order.paymentStatus === 'pending_verification' && (
                   <Txt variant="small" color={colors.warning}>⏳ Verifying your payment · UTR {order.transactionId}</Txt>
                 )}

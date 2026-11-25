@@ -30,7 +30,7 @@ export default function CactusFormScreen() {
   const [replacePhotos, setReplacePhotos] = useState(false);
   const [form, setForm] = useState({
     name: '', description: '', categoryId: 0, basePrice: '', videoUrl: '',
-    forAuction: false, startPrice: '', bidIncrement: '2.50', auctionHours: '48',
+    forAuction: false, startPrice: '', bidIncrement: '50', auctionHours: '48',
   });
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm(f => ({ ...f, [k]: v }));
 
@@ -81,7 +81,7 @@ export default function CactusFormScreen() {
         fd.append('forAuction', String(form.forAuction));
         if (form.forAuction) {
           fd.append('startPrice', form.startPrice || form.basePrice);
-          fd.append('bidIncrement', form.bidIncrement || '2.50');
+          fd.append('bidIncrement', form.bidIncrement || '50');
           fd.append('auctionHours', form.auctionHours || '48');
         }
       } else if (photos.length) {
@@ -124,8 +124,8 @@ export default function CactusFormScreen() {
             </View>
             {errors.categoryId && <Txt variant="small" color={colors.danger}>{errors.categoryId}</Txt>}
           </View>
-          <Input label="Price (USD) *" value={form.basePrice} onChangeText={v => set('basePrice', v.replace(/[^0-9.]/g, ''))}
-            error={errors.basePrice} placeholder="24.99" keyboardType="decimal-pad" />
+          <Input label="Price (₹) *" value={form.basePrice} onChangeText={v => set('basePrice', v.replace(/[^0-9.]/g, ''))}
+            error={errors.basePrice} placeholder="499" keyboardType="decimal-pad" />
           <Input label="Description" value={form.description} onChangeText={v => set('description', v)} multiline
             placeholder="Light, water and size notes…" />
           <Input label="Video URL (optional)" value={form.videoUrl} onChangeText={v => set('videoUrl', v)}
@@ -171,9 +171,9 @@ export default function CactusFormScreen() {
             {form.forAuction && (
               <>
                 <Input label="Starting price" value={form.startPrice} onChangeText={v => set('startPrice', v.replace(/[^0-9.]/g, ''))}
-                  error={errors.startPrice} placeholder={form.basePrice || '20.00'} keyboardType="decimal-pad" hint="Defaults to the price above" />
+                  error={errors.startPrice} placeholder={form.basePrice || '499'} keyboardType="decimal-pad" hint="Defaults to the price above" />
                 <View style={{ flexDirection: 'row', gap: space.md }}>
-                  <View style={{ flex: 1 }}><Input label="Bid increment" value={form.bidIncrement} keyboardType="decimal-pad"
+                  <View style={{ flex: 1 }}><Input label="Bid increment (₹)" value={form.bidIncrement} keyboardType="decimal-pad"
                     onChangeText={v => set('bidIncrement', v.replace(/[^0-9.]/g, ''))} /></View>
                   <View style={{ flex: 1 }}><Input label="Duration (hours)" value={form.auctionHours} keyboardType="number-pad"
                     onChangeText={v => set('auctionHours', v.replace(/\D/g, ''))} /></View>

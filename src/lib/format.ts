@@ -1,18 +1,37 @@
-// Formatting helpers and the display-only pricing rules.
-// The SERVER calculates the real totals when an order is placed.
+// Formatting helpers. Every price in CactusMart is in Indian rupees (INR),
+// formatted like the website: ₹499, ₹1,799, ₹26.18.
+// Shipping and tax rules come from the server (GET /api/config) and the
+// SERVER calculates the real totals when an order is placed.
+import type { StoreConfig } from './types';
 
-export const SHIPPING_THRESHOLD = 75;
-export const SHIPPING_COST      = 9.99;
-export const TAX_RATE           = 0.08;
-export const EMAIL_RE           = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const money = (n: number | string | null | undefined) => `$${(Number(n) || 0).toFixed(2)}`;
+/** Indian digit grouping: 1234567 → "12,34,567" (done by hand so it is identical on every phone). */
+function groupIndian(digits: string): string {
+  if (digits.length <= 3) return digits;
+  const last3 = digits.slice(-3);
+  const rest  = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+  return `${rest},${last3}`;
+}
 
-export function estimateTotals(subtotal: number) {
-  const shipping = subtotal >= SHIPPING_THRESHOLD || subtotal === 0 ? 0 : SHIPPING_COST;
-  const tax      = Math.round(subtotal * TAX_RATE * 100) / 100;
+export function money(value: number | string | null | undefined): string {
+  const n = Number(value ?? 0);
+  if (!Number.isFinite(n)) return '₹0';
+  const paiseTotal = Math.round(Math.abs(n) * 100);
+  const rupees = Math.floor(paiseTotal / 100);
+  const paise  = paiseTotal % 100;
+  const sign   = n < 0 ? '-' : '';
+  return `${sign}₹${groupIndian(String(rupees))}${paise ? `.${String(paise).padStart(2, '0')}` : ''}`;
+}
+
+/** Display-only estimate; the server's numbers on the order are the real ones. */
+export function estimateTotals(subtotal: number, cfg: StoreConfig) {
+  const shipping = subtotal === 0 || subtotal >= cfg.shippingFreeFrom ? 0 : cfg.shippingFee;
+  const tax      = Math.round(subtotal * cfg.taxRate * 100) / 100;
   return { subtotal, shipping, tax, total: Math.round((subtotal + shipping + tax) * 100) / 100 };
 }
+
+export const taxLabel = (cfg: StoreConfig) => `Tax (${Math.round(cfg.taxRate * 1000) / 10}%)`;
 
 export interface TimeLeft { expired: boolean; urgent: boolean; label: string }
 
@@ -31,13 +50,16 @@ export function timeLeft(endsAt: string, now = Date.now()): TimeLeft {
 }
 
 export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
+// Includes the old methods so orders placed before the switch to Razorpay still display
 export const PAYMENT_LABELS: Record<string, string> = {
-  card: 'Credit / Debit Card', paypal: 'PayPal', applepay: 'Apple Pay', googlepay: 'Google Pay (UPI)',
+  razorpay:  'Online (Razorpay)',
+  googlepay: 'Google Pay / UPI (manual)',
+  card: 'Card', paypal: 'PayPal', applepay: 'Apple Pay',
 };
 
 export function initials(name: string) {

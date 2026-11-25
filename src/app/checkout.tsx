@@ -1,5 +1,9 @@
 // Checkout in three steps: delivery address → payment → review.
 // The server recalculates every price when the order is placed.
+// Payment options (same backend as the website):
+//   • Razorpay: UPI / Google Pay, cards, netbanking, wallets in Razorpay's secure window
+//   • Google Pay / UPI (manual): customer pays the shop's UPI ID, enters the UTR,
+//     and an admin verifies it
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -8,59 +12,65 @@ import { orderApi } from '@/api/services';
 import { Button, Card, Divider, EmptyState, Input, Loading, Row, Screen, Txt } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { useStoreConfig } from '@/context/StoreConfigContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
+import { usePayment } from '@/payments/PaymentContext';
 import { UPI_ID } from '@/lib/config';
-import { EMAIL_RE, PAYMENT_LABELS, estimateTotals, money } from '@/lib/format';
+import { EMAIL_RE, estimateTotals, money, taxLabel } from '@/lib/format';
 import { radius, space } from '@/lib/theme';
-import type { Address, PaymentMethod } from '@/lib/types';
+import type { Address, CartItem } from '@/lib/types';
 
 type Step = 'address' | 'payment' | 'review';
+type Method = 'razorpay' | 'googlepay';
 const STEPS: { key: Step; label: string }[] = [
   { key: 'address', label: 'Delivery' }, { key: 'payment', label: 'Payment' }, { key: 'review', label: 'Review' },
 ];
-const METHODS: { key: PaymentMethod; icon: string }[] = [
-  { key: 'card', icon: '💳' }, { key: 'paypal', icon: '🅿️' }, { key: 'applepay', icon: '🍎' }, { key: 'googlepay', icon: '🔵' },
-];
-
-const fmtCard   = (v: string) => v.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim();
-const fmtExpiry = (v: string) => { const d = v.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; };
 
 export default function CheckoutScreen() {
   const { colors } = useTheme();
   const { user, isLoggedIn, loading: authLoading } = useAuth();
   const { items, subtotal, clear } = useCart();
+  const { config, reload: reloadConfig } = useStoreConfig();
+  const { payWithRazorpay } = usePayment();
   const { showToast } = useToast();
 
   const [step, setStep]       = useState<Step>('address');
   const [address, setAddress] = useState<Address>({
     firstName: '', lastName: '', email: user?.email ?? '', phone: '',
-    line1: '', line2: '', city: '', state: '', zip: '', country: 'US',
+    line1: '', line2: '', city: '', state: '', zip: '', country: 'IN',
   });
   const [addrErr, setAddrErr] = useState<Partial<Record<keyof Address, string>>>({});
-  const [method, setMethod]   = useState<PaymentMethod>('card');
-  const [card, setCard]       = useState({ number: '', name: '', expiry: '', cvv: '' });
-  const [cardErr, setCardErr] = useState<Record<string, string>>({});
+  const [chosen, setChosen]   = useState<Method | null>(null);
   const [utr, setUtr]         = useState('');
   const [utrErr, setUtrErr]   = useState('');
   const [placing, setPlacing] = useState(false);
   const [apiError, setApiError] = useState('');
+  // Items shown while paying (the cart is emptied as soon as the order exists)
+  const [snapshot, setSnapshot] = useState<{ items: CartItem[]; subtotal: number } | null>(null);
+
+  // Re-check whether online payments are on, in case the server was just configured
+  useEffect(() => { reloadConfig(); }, [reloadConfig]);
 
   // Pre-fill the email once the account has loaded (it may not be ready on first render)
   useEffect(() => {
     if (user?.email) setAddress(a => (a.email ? a : { ...a, email: user.email }));
   }, [user?.email]);
 
+  const method: Method = chosen ?? (config.onlinePayments ? 'razorpay' : 'googlepay');
+  const shownItems    = snapshot?.items ?? items;
+  const shownSubtotal = snapshot?.subtotal ?? subtotal;
+
   if (authLoading) return <Loading />;
   if (!isLoggedIn) {
     return <Screen><EmptyState emoji="🔒" title="Log in to check out" message="Your cart is saved in your account."
       actionLabel="Log in" onAction={() => router.push({ pathname: '/login', params: { reason: 'Log in to complete your purchase.' } })} /></Screen>;
   }
-  if (items.length === 0) {
+  if (shownItems.length === 0) {
     return <Screen><EmptyState emoji="🛒" title="Your cart is empty" actionLabel="Browse collection" onAction={() => router.navigate('/')} /></Screen>;
   }
 
-  const totals = estimateTotals(subtotal);
+  const totals = estimateTotals(shownSubtotal, config);
   const field = (key: keyof Address) => ({
     value: address[key],
     onChangeText: (v: string) => setAddress(a => ({ ...a, [key]: v })),
@@ -76,19 +86,10 @@ export default function CheckoutScreen() {
   };
 
   const validatePayment = () => {
-    if (method === 'googlepay') {
-      const ok = /^[A-Za-z0-9]{6,30}$/.test(utr.trim());
-      setUtrErr(ok ? '' : 'Enter the UPI transaction ID (UTR) shown in Google Pay');
-      return ok;
-    }
-    if (method !== 'card') return true;
-    const e: Record<string, string> = {};
-    if (card.number.replace(/\s/g, '').length < 16) e.number = 'Enter a valid 16-digit number';
-    if (!card.name.trim()) e.name = 'Required';
-    if (!/^\d{2}\/\d{2}$/.test(card.expiry)) e.expiry = 'Format: MM/YY';
-    if (card.cvv.length < 3) e.cvv = '3–4 digits';
-    setCardErr(e);
-    return Object.keys(e).length === 0;
+    if (method === 'razorpay') return config.onlinePayments;
+    const ok = /^[A-Za-z0-9]{6,30}$/.test(utr.trim());
+    setUtrErr(ok ? '' : 'Enter the UPI transaction ID (UTR) shown in your UPI app');
+    return ok;
   };
 
   const next = () => {
@@ -96,16 +97,16 @@ export default function CheckoutScreen() {
     if (step === 'payment' && validatePayment()) setStep('review');
   };
 
-  const openGooglePay = () => {
+  const openUpiApp = () => {
     if (!UPI_ID) return;
-    // The amount is NOT pre-filled: store prices are in $ but UPI payments are in ₹.
-    const url = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=CactusMart&tn=${encodeURIComponent('CactusMart order')}`;
-    Linking.openURL(url).catch(() => showToast('No UPI app found on this device', 'error'));
+    const url = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=CactusMart&am=${totals.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent('CactusMart order')}`;
+    Linking.openURL(url).catch(() => showToast('No UPI app found on this phone', 'error'));
   };
 
   const placeOrder = async () => {
     setPlacing(true);
     setApiError('');
+    let orderId: number | null = null;
     try {
       const order = await orderApi.create({
         items: items.map(i => ({ cactusId: i.cactusId, quantity: i.quantity })),
@@ -113,19 +114,46 @@ export default function CheckoutScreen() {
         paymentMethod: method,
         transactionId: method === 'googlepay' ? utr.trim() : undefined,
       });
-      router.replace(`/order/${order.id}`);
-      showToast('Order placed! 🌵');
+      orderId = order.id;
+      // The order now holds the items, so the cart can be emptied
+      setSnapshot({ items: [...items], subtotal });
       await clear();
+
+      if (method === 'razorpay') {
+        if (!order.razorpay) throw new Error('Online payment could not start. You can pay from your order page.');
+        const outcome = await payWithRazorpay(order.id, order.razorpay);
+        if (outcome === 'paid') showToast('Payment successful! Thank you 🌵');
+        else showToast('Payment not completed. You can pay any time from your order page.', 'error');
+      } else {
+        showToast('Order placed! 🌵');
+      }
+      router.replace(`/order/${order.id}`);
     } catch (err) {
       const msg = errorMessage(err, 'Could not place your order');
-      setApiError(msg);
       showToast(msg, 'error');
+      if (orderId) router.replace(`/order/${orderId}`);   // the order exists: show it with "Pay now"
+      else setApiError(msg);
     } finally {
       setPlacing(false);
     }
   };
 
   const stepIndex = STEPS.findIndex(s => s.key === step);
+  const option = (key: Method, icon: string, title: string, subtitle: string, disabled = false) => (
+    <Pressable key={key} onPress={() => !disabled && setChosen(key)} disabled={disabled}
+      accessibilityRole="radio" accessibilityState={{ checked: method === key, disabled }}
+      style={[styles.method, {
+        borderColor: method === key ? colors.primary : colors.border,
+        backgroundColor: method === key ? colors.primarySoft : colors.card,
+        opacity: disabled ? 0.5 : 1,
+      }]}>
+      <Txt style={{ fontSize: 22 }}>{icon}</Txt>
+      <View style={{ flex: 1 }}>
+        <Txt variant="label">{title}</Txt>
+        <Txt variant="small">{subtitle}</Txt>
+      </View>
+    </Pressable>
+  );
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -149,21 +177,21 @@ export default function CheckoutScreen() {
           <Card style={{ gap: space.md }}>
             <Txt variant="heading">Delivery address</Txt>
             <View style={styles.twoCol}>
-              <View style={{ flex: 1 }}><Input label="First name" placeholder="Jane" autoComplete="given-name" {...field('firstName')} /></View>
-              <View style={{ flex: 1 }}><Input label="Last name" placeholder="Smith" autoComplete="family-name" {...field('lastName')} /></View>
+              <View style={{ flex: 1 }}><Input label="First name" placeholder="Asha" autoComplete="given-name" {...field('firstName')} /></View>
+              <View style={{ flex: 1 }}><Input label="Last name" placeholder="Sharma" autoComplete="family-name" {...field('lastName')} /></View>
             </View>
-            <Input label="Email" placeholder="jane@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" {...field('email')} />
+            <Input label="Email" placeholder="asha@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" {...field('email')} />
             <Input label="Phone (optional)" placeholder="+91 98765 43210" keyboardType="phone-pad" autoComplete="tel" {...field('phone')}
-              hint="Include the country code to get SMS updates." />
-            <Input label="Address" placeholder="123 Desert Road" autoComplete="street-address" {...field('line1')} />
-            <Input label="Apartment, suite… (optional)" placeholder="Apt 4B" {...field('line2')} />
+              hint="Include +91 to get SMS updates about your payment." />
+            <Input label="Address" placeholder="12 MG Road" autoComplete="street-address" {...field('line1')} />
+            <Input label="Apartment, area… (optional)" placeholder="Flat 4B, Koregaon Park" {...field('line2')} />
             <View style={styles.twoCol}>
-              <View style={{ flex: 1 }}><Input label="City" placeholder="Phoenix" {...field('city')} /></View>
-              <View style={{ flex: 1 }}><Input label="State" placeholder="AZ" {...field('state')} /></View>
+              <View style={{ flex: 1 }}><Input label="City" placeholder="Pune" {...field('city')} /></View>
+              <View style={{ flex: 1 }}><Input label="State" placeholder="Maharashtra" {...field('state')} /></View>
             </View>
             <View style={styles.twoCol}>
-              <View style={{ flex: 1 }}><Input label="ZIP / PIN" placeholder="85001" keyboardType="number-pad" autoComplete="postal-code" {...field('zip')} /></View>
-              <View style={{ flex: 1 }}><Input label="Country code" placeholder="US" autoCapitalize="characters" maxLength={2} {...field('country')} /></View>
+              <View style={{ flex: 1 }}><Input label="PIN code" placeholder="411001" keyboardType="number-pad" autoComplete="postal-code" {...field('zip')} /></View>
+              <View style={{ flex: 1 }}><Input label="Country code" placeholder="IN" autoCapitalize="characters" maxLength={2} {...field('country')} /></View>
             </View>
             <Button title="Continue to payment" size="lg" onPress={next} />
           </Card>
@@ -172,52 +200,27 @@ export default function CheckoutScreen() {
         {step === 'payment' && (
           <Card style={{ gap: space.md }}>
             <Txt variant="heading">Payment method</Txt>
-            <View style={styles.methods}>
-              {METHODS.map(m => (
-                <Pressable key={m.key} onPress={() => setMethod(m.key)} accessibilityRole="radio" accessibilityState={{ checked: method === m.key }}
-                  style={[styles.method, {
-                    borderColor: method === m.key ? colors.primary : colors.border,
-                    backgroundColor: method === m.key ? colors.primarySoft : colors.card,
-                  }]}>
-                  <Txt style={{ fontSize: 20 }}>{m.icon}</Txt>
-                  <Txt variant="label" style={{ flex: 1 }}>{PAYMENT_LABELS[m.key]}</Txt>
-                </Pressable>
-              ))}
-            </View>
+            {option('razorpay', '💳', 'Pay online (Razorpay)',
+              config.onlinePayments ? 'UPI / Google Pay, cards, netbanking, wallets' : 'Not available yet: the shop has not set up online payments',
+              !config.onlinePayments)}
+            {option('googlepay', '🔵', 'Google Pay / UPI (manual)', 'Pay our UPI ID, then enter the transaction ID')}
 
-            {method === 'card' && (
-              <View style={{ gap: space.md }}>
-                <Txt variant="small" color={colors.warning}>⚠️ Test mode: cards are not charged yet.</Txt>
-                <Input label="Card number" placeholder="1234 5678 9012 3456" keyboardType="number-pad" maxLength={19}
-                  value={card.number} onChangeText={v => setCard(c => ({ ...c, number: fmtCard(v) }))} error={cardErr.number} />
-                <Input label="Name on card" placeholder="Jane Smith" value={card.name}
-                  onChangeText={v => setCard(c => ({ ...c, name: v }))} error={cardErr.name} />
-                <View style={styles.twoCol}>
-                  <View style={{ flex: 1 }}><Input label="Expiry" placeholder="MM/YY" keyboardType="number-pad" maxLength={5}
-                    value={card.expiry} onChangeText={v => setCard(c => ({ ...c, expiry: fmtExpiry(v) }))} error={cardErr.expiry} /></View>
-                  <View style={{ flex: 1 }}><Input label="CVV" placeholder="123" keyboardType="number-pad" secureTextEntry maxLength={4}
-                    value={card.cvv} onChangeText={v => setCard(c => ({ ...c, cvv: v.replace(/\D/g, '').slice(0, 4) }))} error={cardErr.cvv} /></View>
-                </View>
-              </View>
+            {method === 'razorpay' && config.onlinePayments && (
+              <Txt variant="small">🔒 You'll pay in Razorpay's secure window. CactusMart never sees your card or UPI PIN.</Txt>
             )}
 
             {method === 'googlepay' && (
               <View style={{ gap: space.md }}>
                 <View style={[styles.note, { backgroundColor: colors.cardAlt }]}>
-                  <Txt variant="label">🔵 Pay with Google Pay (UPI)</Txt>
                   <Txt variant="muted">
-                    Send {money(totals.total)} to CactusMart{UPI_ID ? ` (${UPI_ID})` : ''} in Google Pay, then enter the
-                    UPI transaction ID (UTR) below. Your order ships after we verify the payment.
+                    Send {money(totals.total)} to CactusMart{UPI_ID ? ` (${UPI_ID})` : ''} from any UPI app, then enter the
+                    UPI transaction ID (UTR). Your order ships after we verify the payment.
                   </Txt>
                 </View>
-                {UPI_ID && Platform.OS !== 'web' && <Button title="Open Google Pay" variant="secondary" onPress={openGooglePay} />}
+                {UPI_ID && Platform.OS !== 'web' && <Button title={`Pay ${money(totals.total)} in a UPI app`} variant="secondary" onPress={openUpiApp} />}
                 <Input label="UPI transaction ID (UTR)" placeholder="e.g. 412345678901" autoCapitalize="characters"
                   value={utr} onChangeText={v => setUtr(v.replace(/\s/g, '').slice(0, 30))} error={utrErr} />
               </View>
-            )}
-
-            {(method === 'paypal' || method === 'applepay') && (
-              <Txt variant="small" color={colors.warning}>⚠️ Test mode: {PAYMENT_LABELS[method]} is not connected yet, so no money is taken.</Txt>
             )}
 
             <View style={styles.twoCol}>
@@ -247,22 +250,22 @@ export default function CheckoutScreen() {
                 <Button title="Edit" variant="ghost" size="sm" onPress={() => setStep('payment')} />
               </View>
               <Txt variant="muted">
-                {method === 'card' ? `Card ending in ${card.number.replace(/\s/g, '').slice(-4)}`
-                  : method === 'googlepay' ? `Google Pay · UTR ${utr}` : PAYMENT_LABELS[method]}
+                {method === 'razorpay' ? 'Pay online with Razorpay after placing the order' : `Google Pay / UPI · UTR ${utr}`}
               </Txt>
             </Card>
             <Card>
-              <Txt variant="title" style={{ marginBottom: space.sm }}>🌵 Items ({items.length})</Txt>
-              {items.map(i => <Row key={i.cactusId} label={`${i.name} × ${i.quantity}`} value={money(i.price * i.quantity)} />)}
+              <Txt variant="title" style={{ marginBottom: space.sm }}>🌵 Items ({shownItems.length})</Txt>
+              {shownItems.map(i => <Row key={i.cactusId} label={`${i.name} × ${i.quantity}`} value={money(i.price * i.quantity)} />)}
               <Divider />
               <Row label="Subtotal" value={money(totals.subtotal)} />
               <Row label="Shipping" value={totals.shipping === 0 ? 'FREE' : money(totals.shipping)} />
-              <Row label="Tax (8%)" value={money(totals.tax)} />
+              {config.taxRate > 0 && <Row label={taxLabel(config)} value={money(totals.tax)} />}
               <Divider />
               <Row label="Total" value={money(totals.total)} strong />
             </Card>
             {apiError ? <Txt variant="label" color={colors.danger}>⚠️ {apiError}</Txt> : null}
-            <Button title={`Place order · ${money(totals.total)}`} size="lg" loading={placing} onPress={placeOrder} />
+            <Button title={method === 'razorpay' ? `Pay ${money(totals.total)}` : `Place order · ${money(totals.total)}`}
+              size="lg" loading={placing} onPress={placeOrder} />
             <Txt variant="small" style={{ textAlign: 'center' }}>Ordering as {user?.username}</Txt>
           </>
         )}
@@ -276,7 +279,6 @@ const styles = StyleSheet.create({
   stepItem: { alignItems: 'center', gap: 4 },
   stepDot:  { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   twoCol:   { flexDirection: 'row', gap: space.md },
-  methods:  { gap: space.sm },
   method:   { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderWidth: 2, borderRadius: radius.md },
   note:     { padding: space.md, borderRadius: radius.md, gap: 4 },
   between:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

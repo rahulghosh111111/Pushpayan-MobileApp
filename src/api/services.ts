@@ -2,8 +2,13 @@
 import { api } from './client';
 import type {
   ActiveAuction, AdminStats, AuditEntry, AuthUser, BidHistoryEntry, CactusDetail, CactusListItem,
-  CartItem, Category, CreateOrderPayload, MyBid, MyOrder, OrderDetail, PagedResult, PendingOrder,
+  CartItem, Category, CreateOrderPayload, CreatedOrder, MyBid, MyOrder, OrderDetail, PagedResult,
+  PendingOrder, RazorpayParams, RazorpaySuccess, StoreConfig,
 } from '@/lib/types';
+
+export const configApi = {
+  get: () => api<StoreConfig>('/api/config'),
+};
 
 export const authApi = {
   login:    (email: string, password: string) =>
@@ -43,10 +48,24 @@ export const cartApi = {
 };
 
 export const orderApi = {
-  create: (payload: CreateOrderPayload) =>
-    api<{ id: number; orderNumber: string; status: string; paymentStatus: string; total: number }>(
-      '/api/orders', { method: 'POST', body: payload }),
-  get: (id: number) => api<OrderDetail>(`/api/orders/${id}`),
+  create: (payload: CreateOrderPayload) => api<CreatedOrder>('/api/orders', { method: 'POST', body: payload }),
+  get:    (id: number) => api<OrderDetail>(`/api/orders/${id}`),
+  /** Re-open Razorpay payment for an unpaid order (the server reuses the same Razorpay order). */
+  pay:    (id: number) => api<{ orderId: number; razorpay: RazorpayParams }>(`/api/orders/${id}/pay`, { method: 'POST' }),
+};
+
+export const paymentApi = {
+  /** Confirm a Razorpay payment. The server checks the signature before marking the order paid. */
+  verify: (orderId: number, r: RazorpaySuccess) =>
+    api<{ paid: boolean; orderId: number; orderNumber: string }>('/api/payments/razorpay/verify', {
+      method: 'POST',
+      body: {
+        orderId,
+        razorpayOrderId:   r.razorpay_order_id,
+        razorpayPaymentId: r.razorpay_payment_id,
+        razorpaySignature: r.razorpay_signature,
+      },
+    }),
 };
 
 export const adminApi = {

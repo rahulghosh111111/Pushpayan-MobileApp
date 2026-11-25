@@ -11,6 +11,8 @@ import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { ToastProvider } from '@/context/ToastContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
+import { StoreConfigProvider } from '@/context/StoreConfigContext';
+import { PaymentProvider } from '@/payments/PaymentContext';
 import { fonts } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -31,11 +33,15 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <ToastProvider>
-          <AuthProvider>
-            <CartProvider>
-              <RootStack />
-            </CartProvider>
-          </AuthProvider>
+          <StoreConfigProvider>
+            <AuthProvider>
+              <CartProvider>
+                <PaymentProvider>
+                  <RootStack />
+                </PaymentProvider>
+              </CartProvider>
+            </AuthProvider>
+          </StoreConfigProvider>
         </ToastProvider>
       </ThemeProvider>
     </SafeAreaProvider>

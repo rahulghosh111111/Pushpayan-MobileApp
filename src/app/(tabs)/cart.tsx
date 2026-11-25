@@ -10,7 +10,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
-import { SHIPPING_THRESHOLD, estimateTotals, money } from '@/lib/format';
+import { useStoreConfig } from '@/context/StoreConfigContext';
+import { estimateTotals, money, taxLabel } from '@/lib/format';
 import { radius, space } from '@/lib/theme';
 
 export default function CartScreen() {
@@ -18,6 +19,7 @@ export default function CartScreen() {
   const { isLoggedIn, loading: authLoading } = useAuth();
   const { items, loading, subtotal, totalItems, setQuantity, remove, reload } = useCart();
   const { showToast } = useToast();
+  const { config } = useStoreConfig();
 
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
@@ -43,7 +45,7 @@ export default function CartScreen() {
     );
   }
 
-  const totals = estimateTotals(subtotal);
+  const totals = estimateTotals(subtotal, config);
   const change = async (cactusId: number, qty: number) => {
     try { await setQuantity(cactusId, qty); }
     catch (err) { showToast(errorMessage(err, 'Could not update cart'), 'error'); }
@@ -85,12 +87,12 @@ export default function CartScreen() {
         <Txt variant="title" style={{ marginBottom: space.sm }}>Order summary</Txt>
         <Row label="Subtotal" value={money(totals.subtotal)} />
         <Row label="Shipping" value={totals.shipping === 0 ? 'FREE' : money(totals.shipping)} />
-        <Row label="Tax (8%)" value={money(totals.tax)} />
+        {config.taxRate > 0 && <Row label={taxLabel(config)} value={money(totals.tax)} />}
         <Divider />
         <Row label="Total" value={money(totals.total)} strong />
         {totals.shipping > 0 && (
           <Txt variant="small" style={{ marginTop: 6 }}>
-            Add {money(SHIPPING_THRESHOLD - subtotal)} more for free shipping.
+            Add {money(config.shippingFreeFrom - subtotal)} more for free shipping.
           </Txt>
         )}
         <Button title="Proceed to checkout" size="lg" style={{ marginTop: space.lg }} onPress={() => router.push('/checkout')} />

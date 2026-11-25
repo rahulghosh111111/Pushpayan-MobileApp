@@ -10,9 +10,13 @@ up on the website too.
 - **Browse:** search, category filter and an endless grid of cacti.
 - **Plant page:** photo gallery, rating, care guide, video link, add to cart / buy now.
 - **Live auctions:** ticking countdowns, quick bid choices, bid history.
-- **Cart and checkout:** a 3-step checkout (address → payment → review).
-- **Google Pay (UPI):** enter the transaction ID (UTR); the order waits for admin
-  approval. Optionally, an "Open Google Pay" button.
+- **Cart and checkout:** a 3-step checkout (address → payment → review). Prices are in
+  **₹ (INR)**; shipping and tax rules come from the server.
+- **Pay online with Razorpay:** UPI / Google Pay, cards, netbanking and wallets, all in
+  Razorpay's own secure window. A closed window leaves the order saved with a **Pay now**
+  button.
+- **Pay manually by UPI:** send money to the shop's UPI ID, enter the transaction ID (UTR),
+  and an admin approves it. Use this until Razorpay is set up.
 - **Profile:** My Bids (winning, outbid, won, lost) and My Orders with payment status;
   light/dark/system theme.
 - **Admin tab (admins only):**
@@ -30,6 +34,7 @@ up on the website too.
 | Styling | React Native `StyleSheet` + a shared theme (`src/lib/theme.ts`), DM Sans / DM Serif Display fonts |
 | Login storage | `expo-secure-store` (encrypted Keychain/Keystore; `localStorage` in the browser preview) |
 | Photos | `expo-image-picker` |
+| Payments | Razorpay Checkout. On phones it opens inside `react-native-webview` (works in Expo Go); in the browser preview it loads Razorpay's script. The backend verifies every payment's signature. |
 | Backend | The CactusMart **Node.js + Express + PostgreSQL** API, unchanged. The app sends `Authorization: Bearer <token>`. |
 
 ## Run it on your phone (development)
@@ -76,7 +81,12 @@ FRONTEND_URL=http://localhost:8081
 | Variable | Purpose |
 |----------|---------|
 | `EXPO_PUBLIC_API_URL` | Backend address. Leave empty in development. Set it to your deployed `https://` API for real users. |
-| `EXPO_PUBLIC_UPI_ID` | Your UPI ID. Shows an "Open Google Pay" button at checkout. |
+| `EXPO_PUBLIC_UPI_ID` | Your UPI ID for manual payments. Shows a "Pay ₹… in a UPI app" button at checkout, pre-filled with the amount. |
+
+Razorpay keys are **not** set here. They belong in the backend's `.env`
+(`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`); see the website's README. The app asks the
+server (`GET /api/config`) whether online payments are on. Until they are, checkout
+offers only the manual UPI option.
 
 `EXPO_PUBLIC_*` values are built into the app and visible to anyone who has it. Never put
 secrets here.
@@ -131,13 +141,15 @@ Builds happen in Expo's cloud (**EAS Build**), so you don't need a Mac or Androi
 5. Replace `assets/icon.png`, `assets/splash-icon.png` and the Android icon files with
    CactusMart artwork. They are still the Expo template's placeholders.
 
-## Known gaps (same as the website)
+## Known gaps
 
-- **Card, PayPal and Apple Pay are simulated.** No money is charged. Connect a real
-  provider (Razorpay or Stripe) before taking real orders, and never collect raw card
-  numbers yourself.
-- **Google Pay is manual verification.** Prices are in **$** but UPI pays in **₹**, so
-  the Google Pay button doesn't pre-fill an amount. Decide on one currency.
+- **Razorpay on a real phone is untested so far.** It was tested in the browser preview
+  against the backend with a stand-in Razorpay server. Before going live, do a test
+  payment on an Android phone and an iPhone with your Razorpay **test keys**. In
+  particular, check that UPI apps open from the payment window. If UPI-app payments don't
+  work well inside the WebView, move to the official `react-native-razorpay` SDK; that
+  needs an EAS development build instead of Expo Go.
+- **Manual UPI payments** depend on an admin checking each transaction ID by hand.
 - **Promo codes:** the website's cart shows promo codes (CACTUS10 etc.), but the server
   never applies them, so the app leaves them out.
 - **No push notifications** yet. Order and payment updates appear when you refresh.

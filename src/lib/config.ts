@@ -1,13 +1,15 @@
 // Where the CactusMart Express backend lives.
 //
 // 1. EXPO_PUBLIC_API_URL (from .env) always wins, e.g. a deployed https:// API.
-// 2. In the browser preview: the same host as the page, port 3000.
+// 2. In the browser preview: the same host as the page.
 // 3. On a phone running Expo Go: the address of the computer running
-//    `npx expo start` (the phone already reaches it over Wi-Fi), port 3000.
+//    `npx expo start` (the phone already reaches it over Wi-Fi).
+// In cases 2 and 3 the port is the backend's PORT: `npm run dev` reads it from
+// the backend's .env and passes it in as EXPO_PUBLIC_BACKEND_PORT (default 3000).
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-const BACKEND_PORT = 3000;
+const BACKEND_PORT = Number(process.env.EXPO_PUBLIC_BACKEND_PORT) || 3000;
 
 function devMachineHost(): string | null {
   // hostUri looks like "192.168.1.5:8081" during development

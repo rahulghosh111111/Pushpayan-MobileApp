@@ -37,49 +37,77 @@ up on the website too.
 | Payments | Razorpay Checkout. On phones it opens inside `react-native-webview` (works in Expo Go); in the browser preview it loads Razorpay's script. The backend verifies every payment's signature. |
 | Backend | The CactusMart **Node.js + Express + PostgreSQL** API, unchanged. The app sends `Authorization: Bearer <token>`. |
 
-## Run it on your phone (development)
+## How the app and the website are connected
 
-You need **Node.js 20+** on your computer, and the free **Expo Go** app on your phone
+The app has **no backend of its own**. It uses the website's backend
+(`PoojaNew/backend`), so there's one backend, one database and one set of accounts.
+
+| If you change… | …the app gets it | How |
+|---|---|---|
+| Backend code (`PoojaNew/backend`) | ✅ immediately | `npm run dev` runs the backend with auto-restart; the app calls it on every request |
+| Data: cacti, prices, orders, users | ✅ immediately | Same database |
+| Shipping, tax, Razorpay on/off | ✅ immediately | The app reads them from `GET /api/config` |
+| The backend's `PORT` (in its `.env`) | ✅ next `npm run dev` | `npm run dev` reads it and passes it to the app |
+| Renaming or removing API fields or endpoints | ❌ needs an app update | The app's code uses those names; add new fields instead of renaming |
+| Website screens (`PoojaNew/frontend`) | ❌ separate code | Make the same change in the app's screens |
+
+**Settings files:** the backend's `.env` holds the secrets (database, JWT, Razorpay
+secret) and stays on the server. This app's `.env` only says where the backend is.
+
+## Run everything (development)
+
+You need **Node.js 20+**, the CactusMart backend set up as described in the website's
+README (`PoojaNew`), and the free **Expo Go** app on your phone
 ([Android](https://play.google.com/store/apps/details?id=host.exp.exponent) /
 [iPhone](https://apps.apple.com/app/expo-go/id982107779)).
 
-1. **Start the backend** from the website project. Its README covers PostgreSQL setup.
-   ```powershell
-   npm --prefix C:\Users\rg156\Downloads\PoojaNew\backend run dev
-   ```
-2. **Install and start this app** (from this folder):
-   ```powershell
-   npm install
-   ```
-   ```powershell
-   npx expo start
-   ```
-3. **Open it on your phone.** Make sure the phone is on the **same Wi-Fi** as the computer.
-   - Android: scan the QR code with Expo Go.
-   - iPhone: scan it with the Camera app.
+First time only, from this folder:
 
-The app finds the backend automatically: it uses the computer's address (the one Expo Go
-connected to) on port **3000**.
+```powershell
+npm install
+```
+```powershell
+Copy-Item .env.example .env
+```
+
+Then, each time, run this one command. It starts the **database**, the **backend** and the
+**app** together:
+
+```powershell
+npm run dev
+```
+
+- If the backend is already running (e.g. you started it from the website project),
+  `npm run dev` reuses it instead of starting a second copy.
+- Backend log lines appear with a `[backend]` tag. Press **Ctrl+C** to stop everything.
+- The backend folder comes from `CACTUSMART_BACKEND_DIR` in `.env` (default
+  `../PoojaNew/backend`). Change it if you move the folders.
+
+**Open it on your phone.** Put the phone on the **same Wi-Fi** as the computer, then:
+- Android: scan the QR code with Expo Go.
+- iPhone: scan it with the Camera app.
+
+The app finds the backend on your computer automatically.
 
 **If the phone can't reach the server:**
 - Allow Node.js through Windows Firewall on private networks.
-- Check that the backend is running.
-- Or set the address yourself in `.env` (copy `.env.example`), then restart `npx expo start`:
+- Or set the address yourself in `.env`, then restart `npm run dev`:
   `EXPO_PUBLIC_API_URL=http://<your-PC-IP>:3000`
 
 ### Browser preview (optional)
 
-`npx expo start --web` runs the same app in a browser at http://localhost:8081. The
-backend must allow that origin, so add this to `PoojaNew\backend\.env` and restart it:
-
-```
-FRONTEND_URL=http://localhost:8081
+```powershell
+npm run dev -- --web
 ```
 
-## Settings (`.env`, optional)
+This opens the same app in a browser at http://localhost:8081. When `npm run dev` starts
+the backend, it allows that address automatically (CORS).
+
+## Settings (`.env`)
 
 | Variable | Purpose |
 |----------|---------|
+| `CACTUSMART_BACKEND_DIR` | Where the backend code is (default `../PoojaNew/backend`). Used by `npm run dev` only; not built into the app. |
 | `EXPO_PUBLIC_API_URL` | Backend address. Leave empty in development. Set it to your deployed `https://` API for real users. |
 | `EXPO_PUBLIC_UPI_ID` | Your UPI ID for manual payments. Shows a "Pay ₹… in a UPI app" button at checkout, pre-filled with the amount. |
 
@@ -94,6 +122,7 @@ secrets here.
 ## Project structure
 
 ```
+scripts/dev.mjs               `npm run dev`: starts database + backend + app together
 src/
 ├── app/                      Screens (Expo Router: file = screen)
 │   ├── _layout.tsx           Fonts, splash screen, providers, screen stack
@@ -113,7 +142,8 @@ src/
 
 | Command | What it does |
 |---------|--------------|
-| `npx expo start` | Start the dev server (QR code for Expo Go) |
+| `npm run dev` | Start the database, backend and app together (QR code for Expo Go) |
+| `npx expo start` | Start only the app (when the backend is already running elsewhere) |
 | `npx expo start --web` | Browser preview |
 | `npm run typecheck` | TypeScript check |
 | `npx expo-doctor` | Check that Expo packages and config are healthy |

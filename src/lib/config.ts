@@ -29,8 +29,8 @@ function resolveApiUrl(): string {
 
 export const API_URL = resolveApiUrl();
 
-/** Optional UPI ID for the "Open Google Pay" button at checkout. */
-export const UPI_ID = process.env.EXPO_PUBLIC_UPI_ID?.trim() || null;
+// The shop's UPI ID is NOT set here: it comes from the backend (UPI_ID in the
+// website's backend/.env), via GET /api/config → config.upiId.
 
 /** Images uploaded without Vercel Blob come back as "/images/x.jpg": make them absolute. */
 export function mediaUrl(url: string | null | undefined): string | null {

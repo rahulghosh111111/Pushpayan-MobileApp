@@ -8,7 +8,7 @@ import type { StoreConfig } from '@/lib/types';
 // Used until the server answers (matches the backend's defaults)
 const DEFAULTS: StoreConfig = {
   currency: 'INR', shippingFreeFrom: 999, shippingFee: 99, taxRate: 0,
-  onlinePayments: false, razorpayKeyId: null,
+  onlinePayments: false, razorpayKeyId: null, upiId: null,
 };
 
 interface StoreConfigValue { config: StoreConfig; loaded: boolean; reload: () => Promise<void> }

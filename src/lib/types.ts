@@ -57,6 +57,7 @@ export interface StoreConfig {
   taxRate: number;           // 0.05 = 5%
   onlinePayments: boolean;   // Razorpay is configured on the server
   razorpayKeyId: string | null;
+  upiId: string | null;      // shop UPI ID for manual UPI payments (backend .env UPI_ID)
 }
 
 /** Everything Razorpay Checkout needs, as returned by the backend. */

@@ -138,7 +138,10 @@ the backend, it allows that address automatically (CORS).
 |----------|---------|
 | `CACTUSMART_BACKEND_DIR` | Which backend `npm run dev` starts. Empty = the linked copy in `website/backend`; on your editing computer `../PoojaNew/backend`. Not built into the app. |
 | `EXPO_PUBLIC_API_URL` | Backend address. Leave empty in development. Set it to your deployed `https://` API for real users. |
-| `EXPO_PUBLIC_UPI_ID` | Your UPI ID for manual payments. Shows a "Pay ₹… in a UPI app" button at checkout, pre-filled with the amount. |
+
+Shop settings are **not** set here: the UPI ID (`UPI_ID`), shipping, tax and Razorpay all
+live in the website's `backend/.env` and reach the app through `GET /api/config`. Change
+them there once and both the website and the app follow (restart the backend).
 
 Razorpay keys are **not** set here. They belong in the backend's `.env`
 (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`); see the website's README. The app asks the

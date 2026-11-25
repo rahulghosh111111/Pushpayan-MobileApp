@@ -16,7 +16,6 @@ import { useStoreConfig } from '@/context/StoreConfigContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { usePayment } from '@/payments/PaymentContext';
-import { UPI_ID } from '@/lib/config';
 import { EMAIL_RE, estimateTotals, money, taxLabel } from '@/lib/format';
 import { radius, space } from '@/lib/theme';
 import type { Address, CartItem } from '@/lib/types';
@@ -97,9 +96,12 @@ export default function CheckoutScreen() {
     if (step === 'payment' && validatePayment()) setStep('review');
   };
 
+  // The shop's UPI ID comes from the backend (UPI_ID in backend/.env)
+  const upiId = config.upiId;
+
   const openUpiApp = () => {
-    if (!UPI_ID) return;
-    const url = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=CactusMart&am=${totals.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent('CactusMart order')}`;
+    if (!upiId) return;
+    const url = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=CactusMart&am=${totals.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent('CactusMart order')}`;
     Linking.openURL(url).catch(() => showToast('No UPI app found on this phone', 'error'));
   };
 
@@ -213,11 +215,11 @@ export default function CheckoutScreen() {
               <View style={{ gap: space.md }}>
                 <View style={[styles.note, { backgroundColor: colors.cardAlt }]}>
                   <Txt variant="muted">
-                    Send {money(totals.total)} to CactusMart{UPI_ID ? ` (${UPI_ID})` : ''} from any UPI app, then enter the
+                    Send {money(totals.total)} to CactusMart{upiId ? ` (${upiId})` : ''} from any UPI app, then enter the
                     UPI transaction ID (UTR). Your order ships after we verify the payment.
                   </Txt>
                 </View>
-                {UPI_ID && Platform.OS !== 'web' && <Button title={`Pay ${money(totals.total)} in a UPI app`} variant="secondary" onPress={openUpiApp} />}
+                {upiId && Platform.OS !== 'web' && <Button title={`Pay ${money(totals.total)} in a UPI app`} variant="secondary" onPress={openUpiApp} />}
                 <Input label="UPI transaction ID (UTR)" placeholder="e.g. 412345678901" autoCapitalize="characters"
                   value={utr} onChangeText={v => setUtr(v.replace(/\s/g, '').slice(0, 30))} error={utrErr} />
               </View>

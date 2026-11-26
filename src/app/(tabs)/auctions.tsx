@@ -4,6 +4,8 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { errorMessage } from '@/api/client';
 import { auctionApi } from '@/api/services';
+import { useOnReconnect } from '@/context/ConnectionContext';
+import { loadWithOfflineCopy, savedLabel } from '@/lib/offlineCache';
 import { CactusImage } from '@/components/CactusImage';
 import { useNow } from '@/components/hooks';
 import { Badge, Card, EmptyState, ErrorState, Loading, Txt } from '@/components/ui';
@@ -19,17 +21,23 @@ export default function AuctionsScreen() {
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError]           = useState<string | null>(null);
+  const [savedAt, setSavedAt]       = useState<number | null>(null);
 
   const load = useCallback(async (refresh = false) => {
     refresh ? setRefreshing(true) : setLoading(true);
     setError(null);
-    try { setAuctions(await auctionApi.active()); }
+    try {
+      const r = await loadWithOfflineCopy('auctions:active', () => auctionApi.active());
+      setAuctions(r.data);
+      setSavedAt(r.fromCache ? r.savedAt : null);
+    }
     catch (err) { setError(errorMessage(err)); }
     finally { setLoading(false); setRefreshing(false); }
   }, []);
 
-  // Reload whenever the tab is opened so prices are fresh
+  // Reload whenever the tab is opened, and when the connection comes back, so prices are fresh
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useOnReconnect(() => load());
 
   if (loading && auctions.length === 0) return <Loading label="Loading auctions…" />;
 
@@ -43,6 +51,9 @@ export default function AuctionsScreen() {
       ListHeaderComponent={
         <View style={{ marginBottom: space.sm }}>
           <Txt variant="muted">{auctions.length} live {auctions.length === 1 ? 'auction' : 'auctions'} · pull down to refresh</Txt>
+          {savedAt && (
+            <Txt variant="small" color={colors.warning}>📡 Offline: {savedLabel(savedAt)}. Prices may have changed since.</Txt>
+          )}
         </View>
       }
       ListEmptyComponent={error

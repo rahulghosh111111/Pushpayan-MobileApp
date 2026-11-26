@@ -1,6 +1,6 @@
 // Root of the app: loads fonts, keeps the splash screen up until ready,
 // wraps everything in the app-wide providers and defines the screen stack.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,6 +13,9 @@ import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { StoreConfigProvider } from '@/context/StoreConfigContext';
 import { PaymentProvider } from '@/payments/PaymentContext';
+import { ConnectionProvider } from '@/context/ConnectionContext';
+import { OfflineBanner } from '@/components/OfflineBanner';
+import { loadServerOverride } from '@/lib/config';
 import { fonts } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -21,27 +24,34 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({
     DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold, DMSerifDisplay_400Regular,
   });
+  // The server address chosen in Profile → Server must be known before any request
+  const [serverReady, setServerReady] = useState(false);
+  useEffect(() => { loadServerOverride().finally(() => setServerReady(true)); }, []);
 
+  const ready = (loaded || !!error) && serverReady;
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
-  }, [loaded, error]);
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
 
   // If fonts fail to load the app still works with the system font
-  if (!loaded && !error) return null;
+  if (!ready) return null;
 
   return (
     <SafeAreaProvider>
       <ThemeProvider>
         <ToastProvider>
-          <StoreConfigProvider>
-            <AuthProvider>
-              <CartProvider>
-                <PaymentProvider>
-                  <RootStack />
-                </PaymentProvider>
-              </CartProvider>
-            </AuthProvider>
-          </StoreConfigProvider>
+          <ConnectionProvider>
+            <StoreConfigProvider>
+              <AuthProvider>
+                <CartProvider>
+                  <PaymentProvider>
+                    <RootStack />
+                    <OfflineBanner />
+                  </PaymentProvider>
+                </CartProvider>
+              </AuthProvider>
+            </StoreConfigProvider>
+          </ConnectionProvider>
         </ToastProvider>
       </ThemeProvider>
     </SafeAreaProvider>

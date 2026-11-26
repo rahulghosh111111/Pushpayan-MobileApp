@@ -3,6 +3,8 @@
 // Loaded once at start-up; screens use it for display only.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { configApi } from '@/api/services';
+import { loadWithOfflineCopy } from '@/lib/offlineCache';
+import { useOnReconnect } from './ConnectionContext';
 import type { StoreConfig } from '@/lib/types';
 
 // Used until the server answers (matches the backend's defaults)
@@ -21,12 +23,14 @@ export function StoreConfigProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     try {
-      setConfig({ ...DEFAULTS, ...(await configApi.get()) });
+      const { data } = await loadWithOfflineCopy('config', () => configApi.get());
+      setConfig({ ...DEFAULTS, ...data });
       setLoaded(true);
     } catch { /* keep defaults; checkout re-checks before paying */ }
   }, []);
 
   useEffect(() => { reload(); }, [reload]);
+  useOnReconnect(reload);
 
   const value = useMemo(() => ({ config, loaded, reload }), [config, loaded, reload]);
   return <StoreConfigContext.Provider value={value}>{children}</StoreConfigContext.Provider>;

@@ -9,9 +9,11 @@ import { CactusImage } from '@/components/CactusImage';
 import { useNow, useRequireLogin } from '@/components/hooks';
 import { Badge, Button, Card, Chip, ErrorState, Loading, Screen, Txt } from '@/components/ui';
 import { useCart } from '@/context/CartContext';
+import { useOnReconnect } from '@/context/ConnectionContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { CARE_TIPS } from '@/lib/careTips';
+import { loadWithOfflineCopy, savedLabel } from '@/lib/offlineCache';
 import { formatDateTime, money, timeLeft } from '@/lib/format';
 import { radius, space } from '@/lib/theme';
 import type { AuctionInfo, BidHistoryEntry, CactusDetail } from '@/lib/types';
@@ -38,18 +40,22 @@ export default function CactusDetailScreen() {
   const [selectedBid, setSelectedBid] = useState(0);
   const [placing, setPlacing]   = useState(false);
   const [adding, setAdding]     = useState(false);
+  const [savedAt, setSavedAt]   = useState<number | null>(null);   // showing the offline copy
 
   const load = useCallback(async (refresh = false) => {
     if (!Number.isInteger(cactusId)) { setError('Invalid cactus'); setLoading(false); return; }
     refresh ? setRefreshing(true) : setLoading(true);
     setError(null);
     try {
-      const data = await catalogApi.detail(cactusId);
+      const loaded = await loadWithOfflineCopy(`cactus:${cactusId}`, () => catalogApi.detail(cactusId));
+      const data = loaded.data;
       setCactus(data);
       setAuction(data.auction);
+      setSavedAt(loaded.fromCache ? loaded.savedAt : null);
       if (data.auction) {
         setSelectedBid(Math.round((data.auction.currentPrice + data.auction.bidIncrement) * 100) / 100);
-        auctionApi.history(cactusId).then(setHistory).catch(() => {});
+        loadWithOfflineCopy(`auction-history:${cactusId}`, () => auctionApi.history(cactusId))
+          .then(r => setHistory(r.data)).catch(() => {});
       }
     } catch (err) {
       setError(errorMessage(err));
@@ -60,6 +66,7 @@ export default function CactusDetailScreen() {
   }, [cactusId]);
 
   useEffect(() => { load(); }, [load]);
+  useOnReconnect(() => load(true));
 
   if (loading) return <Loading />;
   if (error || !cactus) return <Screen><ErrorState message={error ?? 'Cactus not found'} onRetry={() => load()} /></Screen>;
@@ -138,6 +145,11 @@ export default function CactusDetailScreen() {
           <Txt variant="label" color={colors.gold}>★ {cactus.rating.toFixed(1)} <Txt variant="small">· {cactus.ratingCount} ratings</Txt></Txt>
         )}
         {cactus.description && <Txt variant="body" color={colors.textMuted}>{cactus.description}</Txt>}
+        {savedAt && (
+          <Txt variant="small" color={colors.warning}>
+            📡 Offline: {savedLabel(savedAt)}. Prices and bids may have changed; buying and bidding need a connection.
+          </Txt>
+        )}
       </View>
 
       {/* ── Buy or bid ── */}

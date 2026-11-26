@@ -6,10 +6,13 @@ import { errorMessage } from '@/api/client';
 import { orderApi } from '@/api/services';
 import { CactusImage } from '@/components/CactusImage';
 import { Badge, Button, Card, Divider, ErrorState, Loading, Row, Screen, Txt } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
+import { useOnReconnect } from '@/context/ConnectionContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { usePayment } from '@/payments/PaymentContext';
 import { PAYMENT_LABELS, formatDate, money } from '@/lib/format';
+import { loadWithOfflineCopy, savedLabel, userKey } from '@/lib/offlineCache';
 import { radius, space } from '@/lib/theme';
 import type { OrderDetail } from '@/lib/types';
 import { orderStatusTone, paymentStatusLabel, paymentStatusTone } from '@/components/status';
@@ -24,16 +27,24 @@ export default function OrderScreen() {
   const [loading, setLoading]   = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError]       = useState<string | null>(null);
+  const [savedAt, setSavedAt]   = useState<number | null>(null);
+  const { user } = useAuth();
+  const userId = user?.id ?? 'guest';
 
   const load = useCallback(async (refresh = false) => {
     refresh ? setRefreshing(true) : setLoading(true);
     setError(null);
-    try { setOrder(await orderApi.get(Number(id))); }
+    try {
+      const r = await loadWithOfflineCopy(userKey(userId, `order:${id}`), () => orderApi.get(Number(id)));
+      setOrder(r.data);
+      setSavedAt(r.fromCache ? r.savedAt : null);
+    }
     catch (err) { setError(errorMessage(err)); }
     finally { setLoading(false); setRefreshing(false); }
-  }, [id]);
+  }, [id, userId]);
 
   useEffect(() => { load(); }, [load]);
+  useOnReconnect(() => load(true));
 
   if (loading) return <Loading />;
   if (error || !order) return <Screen><ErrorState message={error ?? 'Order not found'} onRetry={() => load()} /></Screen>;
@@ -74,6 +85,12 @@ export default function OrderScreen() {
             : `Thank you, ${order.address.firstName}! ${rejected ? 'Please contact us about this order.' : 'Your cacti will be packed with care.'}`}
         </Txt>
       </View>
+
+      {savedAt && (
+        <Txt variant="small" color={colors.warning} style={{ textAlign: 'center' }}>
+          📡 Offline: {savedLabel(savedAt)}. The status may have changed since.
+        </Txt>
+      )}
 
       {unpaid && order.paymentMethod === 'razorpay' && (
         <Button title={`Pay ${money(order.total)} now`} size="lg" loading={paying} onPress={payNow} />

@@ -32,4 +32,5 @@ export const storage = {
 export const STORAGE_KEYS = {
   token: 'cactusmart.token',
   theme: 'cactusmart.theme',
+  serverUrl: 'cactusmart.serverUrl',
 } as const;

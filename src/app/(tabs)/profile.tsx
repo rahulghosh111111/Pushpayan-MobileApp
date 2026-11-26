@@ -7,19 +7,23 @@ import { authApi } from '@/api/services';
 import { CactusImage } from '@/components/CactusImage';
 import { useNow } from '@/components/hooks';
 import { bidStatus, orderStatusTone, paymentStatusLabel, paymentStatusTone } from '@/components/status';
+import { ServerSettings } from '@/components/ServerSettings';
 import { Badge, Button, Card, EmptyState, Loading, Screen, Segmented, Txt } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
+import { useOnReconnect } from '@/context/ConnectionContext';
 import { useTheme, type ThemePreference } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { confirmAsync } from '@/lib/dialogs';
 import { PAYMENT_LABELS, formatDate, initials, money, timeLeft } from '@/lib/format';
+import { loadWithOfflineCopy, savedLabel, userKey } from '@/lib/offlineCache';
 import { radius, space } from '@/lib/theme';
 import type { MyBid, MyOrder } from '@/lib/types';
 
 type Tab = 'bids' | 'orders';
 
 export default function ProfileScreen() {
-  const params = useLocalSearchParams<{ tab?: string }>();
+  const params = useLocalSearchParams<{ tab?: string; section?: string }>();
+  const serverFirst = params.section === 'server';   // opened from the offline banner
   const { colors, preference, setPreference } = useTheme();
   const { user, isLoggedIn, isAdmin, loading: authLoading, logout } = useAuth();
   const { showToast } = useToast();
@@ -30,25 +34,32 @@ export default function ProfileScreen() {
   const [orders, setOrders]   = useState<MyOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);   // showing the offline copy
 
   useEffect(() => { if (params.tab === 'orders' || params.tab === 'bids') setTab(params.tab); }, [params.tab]);
 
+  const userId = user?.id ?? null;
   const load = useCallback(async (refresh = false) => {
-    if (!isLoggedIn) return;
+    if (!userId) return;
     refresh ? setRefreshing(true) : setLoading(true);
     try {
-      const [b, o] = await Promise.all([authApi.myBids(), authApi.myOrders()]);
-      setBids(b);
-      setOrders(o);
+      const [b, o] = await Promise.all([
+        loadWithOfflineCopy(userKey(userId, 'bids'), () => authApi.myBids()),
+        loadWithOfflineCopy(userKey(userId, 'orders'), () => authApi.myOrders()),
+      ]);
+      setBids(b.data);
+      setOrders(o.data);
+      setSavedAt(b.fromCache || o.fromCache ? (o.savedAt ?? b.savedAt) : null);
     } catch (err) {
       showToast(errorMessage(err, 'Could not load your activity'), 'error');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [isLoggedIn, showToast]);
+  }, [userId, showToast]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useOnReconnect(() => load());
 
   const appearance = (
     <Card style={{ gap: space.sm }}>
@@ -63,10 +74,12 @@ export default function ProfileScreen() {
   if (!isLoggedIn || !user) {
     return (
       <Screen>
+        {serverFirst && <ServerSettings />}
         <EmptyState emoji="👤" title="Welcome to CactusMart" message="Log in to track your bids and orders."
           actionLabel="Log in" onAction={() => router.push('/login')}
           secondaryLabel="Create an account" onSecondary={() => router.push({ pathname: '/login', params: { mode: 'register' } })} />
         {appearance}
+        {!serverFirst && <ServerSettings />}
       </Screen>
     );
   }
@@ -79,6 +92,8 @@ export default function ProfileScreen() {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
+      {serverFirst && <ServerSettings />}
+      {savedAt && <Txt variant="small" color={colors.warning}>📡 Offline: {savedLabel(savedAt)}. Statuses may have changed since.</Txt>}
       <Card style={styles.userCard}>
         <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
           <Txt variant="title" color={colors.onPrimary}>{initials(user.username)}</Txt>
@@ -145,6 +160,7 @@ export default function ProfileScreen() {
       )}
 
       {appearance}
+      {!serverFirst && <ServerSettings />}
       <Button title="Log out" variant="secondary" onPress={doLogout} />
     </Screen>
   );

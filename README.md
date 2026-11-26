@@ -19,6 +19,13 @@ up on the website too.
   and an admin approves it. Use this until Razorpay is set up.
 - **Profile:** My Bids (winning, outbid, won, lost) and My Orders with payment status;
   light/dark/system theme.
+- **Offline mode:** with no connection to the server, the app shows what it last loaded
+  (catalogue, plant pages, auctions, your cart, bids and orders), marked
+  "📡 Offline: Saved …". An "You're offline" bar appears, and the app reconnects by itself
+  within about 10 seconds of the server coming back. Buying, bidding and admin actions need
+  a connection. Logging out deletes your saved personal data from the phone.
+- **Server address setting** (Profile → Server): point the app at any backend without
+  rebuilding it, e.g. a public address so it works over mobile data.
 - **Admin tab (admins only):**
   - stats and a weekly chart
   - approve or reject Google Pay payments, with an audit log
@@ -123,6 +130,19 @@ The app finds the backend on your computer automatically.
 - Or set the address yourself in `.env`, then restart `npm run dev`:
   `EXPO_PUBLIC_API_URL=http://<your-PC-IP>:3000`
 
+### Using the app on mobile data (4G/5G)
+
+The app uses whatever internet the phone has, Wi-Fi or mobile data. On mobile data it can
+only reach a backend with a **public** address. Your PC's Wi-Fi address (e.g.
+`http://10.x.x.x:3000`) works only for phones on the same Wi-Fi. So:
+
+- **Put the backend online** (recommended): host it with HTTPS, then either rebuild the APK
+  with that address (`EXPO_PUBLIC_API_URL` in `eas.json`), or type it into
+  **Profile → Server** in the installed app.
+- **For quick tests**, a tunnel such as Cloudflare Tunnel or ngrok gives your PC's backend a
+  temporary public `https://…` address to type into Profile → Server. Your PC must stay on,
+  and anyone with the link can reach the backend while the tunnel runs.
+
 ### Browser preview (optional)
 
 ```powershell
@@ -224,3 +244,5 @@ Builds happen in Expo's cloud (**EAS Build**), so you don't need a Mac or Androi
 - **Promo codes:** the website's cart shows promo codes (CACTUS10 etc.), but the server
   never applies them, so the app leaves them out.
 - **No push notifications** yet. Order and payment updates appear when you refresh.
+- **Offline copies are snapshots.** Saved prices, auction bids and order statuses can be
+  out of date; the app labels them "Saved …" and refreshes when the connection returns.

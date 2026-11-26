@@ -4,6 +4,8 @@ import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Te
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { errorMessage } from '@/api/client';
 import { catalogApi } from '@/api/services';
+import { useOnReconnect } from '@/context/ConnectionContext';
+import { loadWithOfflineCopy, savedLabel } from '@/lib/offlineCache';
 import { CactusCard } from '@/components/CactusCard';
 import { Chip, EmptyState, ErrorState, Loading, Txt } from '@/components/ui';
 import { useTheme } from '@/context/ThemeContext';
@@ -30,9 +32,13 @@ export default function HomeScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError]           = useState<string | null>(null);
+  const [savedAt, setSavedAt]       = useState<number | null>(null);   // set when showing the offline copy
   const requestId = useRef(0);
 
-  useEffect(() => { catalogApi.categories().then(setCategories).catch(() => {}); }, []);
+  const loadCategories = useCallback(() => {
+    loadWithOfflineCopy('categories', () => catalogApi.categories()).then(r => setCategories(r.data)).catch(() => {});
+  }, []);
+  useEffect(() => { loadCategories(); }, [loadCategories]);
 
   // Wait until the user stops typing before searching
   useEffect(() => {
@@ -47,8 +53,12 @@ export default function HomeScreen() {
     if (mode === 'refresh') setRefreshing(true);
     setError(null);
     try {
-      const res = await catalogApi.list({ page: pageToLoad, limit: PAGE_SIZE, categoryId, search });
+      const cacheKey = `catalog:${categoryId ?? 'all'}:${search.toLowerCase()}:p${pageToLoad}`;
+      const loaded = await loadWithOfflineCopy(cacheKey,
+        () => catalogApi.list({ page: pageToLoad, limit: PAGE_SIZE, categoryId, search }));
+      const res = loaded.data;
       if (id !== requestId.current) return;            // a newer request has started
+      if (mode !== 'append') setSavedAt(loaded.fromCache ? loaded.savedAt : null);
       setItems(prev => (mode === 'append' ? [...prev, ...res.items] : res.items));
       setPage(res.page);
       setTotalPages(res.totalPages);
@@ -61,6 +71,8 @@ export default function HomeScreen() {
   }, [categoryId, search]);
 
   useEffect(() => { load(1, 'replace'); }, [load]);
+  // Back online: swap the saved copy for fresh data
+  useOnReconnect(() => { loadCategories(); load(1, 'replace'); });
 
   const loadMore = () => {
     if (!loading && !loadingMore && page < totalPages) load(page + 1, 'append');
@@ -71,6 +83,7 @@ export default function HomeScreen() {
       <View>
         <Txt variant="display">Browse Cacti</Txt>
         <Txt variant="muted">{loading ? 'Loading…' : `${totalCount} species available`}</Txt>
+        {savedAt && <Txt variant="small" color={colors.warning}>📡 Offline: {savedLabel(savedAt)}</Txt>}
       </View>
       <View style={[styles.search, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Ionicons name="search" size={18} color={colors.textFaint} />

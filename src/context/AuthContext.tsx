@@ -1,10 +1,15 @@
 // Who is logged in. The token from /api/auth/login is kept in secure storage
-// and restored on app start with /api/auth/me.
+// and restored on app start with /api/auth/me. When the server can't be
+// reached, the last known account is used (offline), so you stay logged in.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ApiError, setAuthToken } from '@/api/client';
+import { ApiError, isNetworkError, setAuthToken } from '@/api/client';
 import { authApi } from '@/api/services';
+import { clearUserOffline, readOffline, saveOffline } from '@/lib/offlineCache';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import type { AuthUser } from '@/lib/types';
+import { useOnReconnect } from './ConnectionContext';
+
+const SAVED_USER_KEY = 'user:session';   // under "user:" so logout wipes it
 
 interface AuthValue {
   user: AuthUser | null;
@@ -30,16 +35,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthToken(null);
     setUser(null);
     await storage.remove(STORAGE_KEYS.token).catch(() => {});
+    await clearUserOffline();
   }, []);
 
   const refreshUser = useCallback(async () => {
     try {
-      setUser(await authApi.me());
+      const me = await authApi.me();
+      setUser(me);
+      saveOffline(SAVED_USER_KEY, me);
     } catch (err) {
       // Only forget the token when the server says it is invalid, not when offline
       if (err instanceof ApiError && (err.status === 401 || err.status === 404)) await clearSession();
+      else if (isNetworkError(err)) {
+        // Offline: carry on as the last known account
+        const saved = await readOffline<AuthUser>(SAVED_USER_KEY);
+        if (saved) setUser(prev => prev ?? saved.data);
+      }
     }
   }, [clearSession]);
+
+  // Back online: check the account again (role changes, deleted account…)
+  useOnReconnect(() => { if (user) refreshUser(); });
 
   // Restore the session on app start
   useEffect(() => {
@@ -54,9 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshUser]);
 
   const startSession = useCallback(async (data: { user: AuthUser; token: string }) => {
+    await clearUserOffline();                 // don't show a previous account's saved data
     setAuthToken(data.token);
     await storage.set(STORAGE_KEYS.token, data.token);
     setUser(data.user);
+    saveOffline(SAVED_USER_KEY, data.user);
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {

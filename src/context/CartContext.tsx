@@ -3,8 +3,10 @@
 // exactly like the website.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cartApi } from '@/api/services';
+import { loadWithOfflineCopy, userKey } from '@/lib/offlineCache';
 import type { CartItem } from '@/lib/types';
 import { useAuth } from './AuthContext';
+import { useOnReconnect } from './ConnectionContext';
 
 interface CartValue {
   items: CartItem[];
@@ -25,17 +27,23 @@ const CartContext = createContext<CartValue>({
 });
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { isLoggedIn } = useAuth();
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [items, setItems]     = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(false);
 
   const reload = useCallback(async () => {
-    if (!isLoggedIn) { setItems([]); return; }
+    if (!userId) { setItems([]); return; }
     setLoading(true);
-    try { setItems(await cartApi.get()); } catch { /* keep what we have */ } finally { setLoading(false); }
-  }, [isLoggedIn]);
+    try {
+      // Offline: show the cart as it was last loaded (changing it needs a connection)
+      const { data } = await loadWithOfflineCopy(userKey(userId, 'cart'), () => cartApi.get());
+      setItems(data);
+    } catch { /* keep what we have */ } finally { setLoading(false); }
+  }, [userId]);
 
   useEffect(() => { reload(); }, [reload]);
+  useOnReconnect(reload);
 
   const add = useCallback(async (cactusId: number, quantity = 1) => {
     await cartApi.add(cactusId, quantity);

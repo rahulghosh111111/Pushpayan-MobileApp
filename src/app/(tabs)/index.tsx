@@ -126,10 +126,10 @@ export default function HomeScreen() {
             actionLabel={search || categoryId ? 'Clear filters' : undefined}
             onAction={() => { setSearchInput(''); setCategoryId(undefined); }} />
         }
-        ListFooterComponent={loadingMore ? <ActivityIndicator style={{ margin: 20 }} color={colors.primary} /> : undefined}
+        ListFooterComponent={loadingMore ? <ActivityIndicator style={{ margin: 20 }} color={colors.primaryText} /> : undefined}
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(1, 'refresh')} tintColor={colors.primary} colors={[colors.primary]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(1, 'refresh')} tintColor={colors.primaryText} colors={[colors.primaryText]} />}
         contentContainerStyle={styles.list}
         columnWrapperStyle={columns > 1 ? { gap: space.md } : undefined}
         keyboardShouldPersistTaps="handled"

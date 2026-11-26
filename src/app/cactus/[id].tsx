@@ -112,7 +112,7 @@ export default function CactusDetailScreen() {
   }, thenCheckout ? 'Log in to buy this product.' : 'Log in to add items to your cart.');
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primaryText} colors={[colors.primaryText]} />}>
       <Stack.Screen options={{ title: cactus.name }} />
 
       {/* ── Photos ── */}
@@ -122,7 +122,7 @@ export default function CactusDetailScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
             {images.map((img, i) => (
               <Pressable key={img.id} onPress={() => setPhoto(i)} accessibilityLabel={`Photo ${i + 1}`}
-                style={[styles.thumbWrap, { borderColor: i === photo ? colors.primary : 'transparent' }]}>
+                style={[styles.thumbWrap, { borderColor: i === photo ? colors.primaryText : 'transparent' }]}>
                 <CactusImage url={img.url} category={cactus.categoryName} style={styles.thumb} emojiSize={18} />
               </Pressable>
             ))}
@@ -158,7 +158,7 @@ export default function CactusDetailScreen() {
           <View style={styles.between}>
             <View>
               <Txt variant="small">Current bid</Txt>
-              <Txt variant="display" color={colors.primary}>{money(auction.currentPrice)}</Txt>
+              <Txt variant="display" color={colors.accentText}>{money(auction.currentPrice)}</Txt>
               <Txt variant="small">Started at {money(auction.startPrice)} · {auction.totalBids} bids</Txt>
             </View>
             <View style={[styles.timer, { backgroundColor: t.urgent ? colors.dangerSoft : colors.cardAlt }]}>
@@ -186,7 +186,7 @@ export default function CactusDetailScreen() {
               history.slice(0, 10).map((b, i) => (
                 <View key={b.id} style={styles.between}>
                   <Txt variant="muted">{i === 0 ? '🏆 ' : ''}{b.username} · {formatDateTime(b.placedAt)}</Txt>
-                  <Txt variant="label" color={i === 0 ? colors.primary : colors.text}>{money(b.amount)}</Txt>
+                  <Txt variant="label" color={i === 0 ? colors.primaryText : colors.text}>{money(b.amount)}</Txt>
                 </View>
               ))}
           </View>

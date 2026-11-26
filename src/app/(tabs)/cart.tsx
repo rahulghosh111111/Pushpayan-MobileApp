@@ -52,7 +52,7 @@ export default function CartScreen() {
   };
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.primary} colors={[colors.primary]} />}>
+    <Screen refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.primaryText} colors={[colors.primaryText]} />}>
       <Txt variant="muted">{totalItems} {totalItems === 1 ? 'item' : 'items'}</Txt>
 
       {items.map(item => (

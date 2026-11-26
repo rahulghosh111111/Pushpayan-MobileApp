@@ -47,7 +47,7 @@ export default function AuctionsScreen() {
       data={auctions}
       keyExtractor={a => String(a.auctionId)}
       contentContainerStyle={styles.list}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} colors={[colors.primary]} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primaryText} colors={[colors.primaryText]} />}
       ListHeaderComponent={
         <View style={{ marginBottom: space.sm }}>
           <Txt variant="muted">{auctions.length} live {auctions.length === 1 ? 'auction' : 'auctions'} · pull down to refresh</Txt>
@@ -62,15 +62,15 @@ export default function AuctionsScreen() {
       renderItem={({ item }) => {
         const t = timeLeft(item.endsAt, now);
         return (
-          <Card onPress={() => router.push(`/cactus/${item.cactusId}`)} style={styles.card}>
+          <Card onPress={() => router.push(`/cactus/${item.cactusId}`)} style={[styles.card, { backgroundColor: colors.productCard, borderColor: colors.productBorder }]}>
             <CactusImage url={item.thumbnailUrl} category={item.categoryName} style={styles.thumb} emojiSize={30} />
             <View style={{ flex: 1, gap: 4 }}>
-              <Badge label={item.categoryName} tone="success" />
+              <Badge label={item.categoryName} tone="accent" />
               <Txt variant="title" numberOfLines={1}>{item.cactusName}</Txt>
               <View style={styles.priceRow}>
                 <View>
                   <Txt variant="small">Current bid</Txt>
-                  <Txt variant="title" color={colors.primary} bold>{money(item.currentPrice)}</Txt>
+                  <Txt variant="title" color={colors.accentText} bold>{money(item.currentPrice)}</Txt>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Txt variant="small">{item.totalBids} {item.totalBids === 1 ? 'bid' : 'bids'}</Txt>

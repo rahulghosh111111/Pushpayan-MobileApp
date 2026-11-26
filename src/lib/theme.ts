@@ -17,40 +17,41 @@ export const terracotta = {
 export interface ThemeColors {
   background: string; card: string; cardAlt: string; border: string;
   text: string; textMuted: string; textFaint: string; heading: string;
-  primary: string; primaryPressed: string; primarySoft: string; primarySoftText: string; onPrimary: string;
-  accent: string; accentPressed: string; accentSoft: string; accentText: string; onAccent: string;
-  productCard: string; imageBg: string;
+  // primary = filled green (buttons, chips); primaryText = green used for text, borders and spinners
+  primary: string; primaryPressed: string; primaryText: string; primarySoft: string; primarySoftText: string; onPrimary: string;
+  accent: string; accentPressed: string; accentSoft: string; accentSoftText: string; accentText: string; onAccent: string;
+  productCard: string; productBorder: string; imageBg: string;
   gold: string; goldSoft: string;
   danger: string; dangerSoft: string;
   warning: string; warningSoft: string;
   info: string; infoSoft: string;
-  overlay: string; brandDark: string; onBrand: string;
+  overlay: string; brandDark: string; onBrand: string; onBrandMuted: string;
 }
 
 export const lightColors: ThemeColors = {
   background: '#D1FAE5', card: '#ffffff', cardAlt: '#F1F4F1', border: '#E1E7E2',
   text: '#111827', textMuted: '#6b7280', textFaint: '#9ca3af', heading: forest[600],
-  primary: forest[600], primaryPressed: forest[700], primarySoft: forest[50], primarySoftText: forest[700], onPrimary: '#ffffff',
-  accent: terracotta[500], accentPressed: terracotta[600], accentSoft: terracotta[100], accentText: terracotta[600], onAccent: '#ffffff',
-  productCard: forest[50], imageBg: forest[100],
+  primary: forest[600], primaryPressed: forest[700], primaryText: forest[600], primarySoft: forest[50], primarySoftText: forest[700], onPrimary: '#ffffff',
+  accent: terracotta[500], accentPressed: terracotta[600], accentSoft: terracotta[100], accentSoftText: terracotta[800], accentText: terracotta[600], onAccent: '#ffffff',
+  productCard: forest[50], productBorder: forest[100], imageBg: forest[100],
   gold: '#b8961e', goldSoft: '#fdf6e3',
   danger: '#dc2626', dangerSoft: '#fee2e2',
   warning: '#b45309', warningSoft: '#fef3c7',
   info: '#1d4ed8', infoSoft: '#dbeafe',
-  overlay: 'rgba(0,0,0,0.45)', brandDark: forest[600], onBrand: '#ffffff',
+  overlay: 'rgba(0,0,0,0.45)', brandDark: forest[600], onBrand: '#ffffff', onBrandMuted: 'rgba(211,227,216,0.7)',
 };
 
 export const darkColors: ThemeColors = {
   background: '#030712', card: '#111827', cardAlt: '#1f2937', border: '#1f2937',
   text: '#f3f4f6', textMuted: '#9ca3af', textFaint: '#6b7280', heading: '#f3f4f6',
-  primary: forest[500], primaryPressed: forest[600], primarySoft: forest[900], primarySoftText: forest[200], onPrimary: '#ffffff',
-  accent: terracotta[500], accentPressed: terracotta[600], accentSoft: terracotta[900], accentText: terracotta[400], onAccent: '#ffffff',
-  productCard: '#111827', imageBg: forest[950],
+  primary: forest[600], primaryPressed: forest[700], primaryText: forest[400], primarySoft: forest[900], primarySoftText: forest[200], onPrimary: '#ffffff',
+  accent: terracotta[500], accentPressed: terracotta[600], accentSoft: terracotta[900], accentSoftText: terracotta[100], accentText: terracotta[400], onAccent: '#ffffff',
+  productCard: '#111827', productBorder: '#374151', imageBg: forest[950],
   gold: '#d4a847', goldSoft: '#2a2310',
   danger: '#f87171', dangerSoft: '#3b0d0d',
   warning: '#fbbf24', warningSoft: '#3a2405',
   info: '#93c5fd', infoSoft: '#172554',
-  overlay: 'rgba(0,0,0,0.6)', brandDark: forest[950], onBrand: '#ffffff',
+  overlay: 'rgba(0,0,0,0.6)', brandDark: forest[950], onBrand: '#ffffff', onBrandMuted: 'rgba(211,227,216,0.7)',
 };
 
 // Names exported by @expo-google-fonts (loaded in src/app/_layout.tsx)

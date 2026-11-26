@@ -33,9 +33,9 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor:   colors.primary,
-        tabBarInactiveTintColor: colors.textFaint,
-        tabBarStyle:             { backgroundColor: colors.card, borderTopColor: colors.border },
+        tabBarActiveTintColor:   colors.onBrand,
+        tabBarInactiveTintColor: colors.onBrandMuted,
+        tabBarStyle:             { backgroundColor: colors.brandDark, borderTopColor: 'rgba(255,255,255,0.1)' },
         tabBarLabelStyle:        { fontFamily: fonts.medium, fontSize: 11 },
         headerStyle:             { backgroundColor: colors.brandDark },
         headerTitleStyle:        { fontFamily: fonts.display, fontSize: 22, color: colors.onBrand },

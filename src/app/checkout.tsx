@@ -145,7 +145,7 @@ export default function CheckoutScreen() {
     <Pressable key={key} onPress={() => !disabled && setChosen(key)} disabled={disabled}
       accessibilityRole="radio" accessibilityState={{ checked: method === key, disabled }}
       style={[styles.method, {
-        borderColor: method === key ? colors.primary : colors.border,
+        borderColor: method === key ? colors.primaryText : colors.border,
         backgroundColor: method === key ? colors.primarySoft : colors.card,
         opacity: disabled ? 0.5 : 1,
       }]}>
@@ -170,7 +170,7 @@ export default function CheckoutScreen() {
               }]}>
                 <Txt variant="label" color={i <= stepIndex ? colors.onPrimary : colors.textMuted}>{i < stepIndex ? '✓' : i + 1}</Txt>
               </View>
-              <Txt variant="small" color={i === stepIndex ? colors.primary : colors.textMuted}>{s.label}</Txt>
+              <Txt variant="small" color={i === stepIndex ? colors.primaryText : colors.textMuted}>{s.label}</Txt>
             </View>
           ))}
         </View>

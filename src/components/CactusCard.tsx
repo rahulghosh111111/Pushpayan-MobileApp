@@ -15,7 +15,7 @@ export function CactusCard({ cactus }: { cactus: CactusListItem }) {
       onPress={() => router.push(`/cactus/${cactus.id}`)}
       accessibilityRole="button"
       accessibilityLabel={`${cactus.name}, ${cactus.hasAuction ? 'live auction' : money(cactus.basePrice)}`}
-      style={({ pressed }) => [styles.card, { backgroundColor: colors.productCard, borderColor: colors.border, opacity: pressed ? 0.85 : 1 }]}>
+      style={({ pressed }) => [styles.card, { backgroundColor: colors.productCard, borderColor: colors.productBorder, opacity: pressed ? 0.85 : 1 }]}>
       <View>
         <CactusImage url={cactus.thumbnailUrl} category={cactus.categoryName} style={styles.image} />
         <View style={styles.badges}>

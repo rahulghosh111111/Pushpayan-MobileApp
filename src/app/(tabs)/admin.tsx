@@ -108,7 +108,7 @@ export default function AdminScreen() {
   ] : [];
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primaryText} colors={[colors.primaryText]} />}>
       <View style={styles.between}>
         <Txt variant="muted" style={{ flex: 1 }}>Manage inventory, verify payments, watch auctions.</Txt>
         <Button title="Add product" size="sm" icon={<Ionicons name="add" size={16} color={colors.onPrimary} />}
@@ -161,7 +161,7 @@ export default function AdminScreen() {
               <Txt variant="small" numberOfLines={1}>{order.firstName} {order.lastName} · {order.email}</Txt>
               <Txt variant="small">{formatDateTime(order.createdAt)}</Txt>
             </View>
-            <Txt variant="heading" color={colors.primary}>{money(order.total)}</Txt>
+            <Txt variant="heading" color={colors.primaryText}>{money(order.total)}</Txt>
           </View>
           <View style={[styles.utr, { backgroundColor: colors.cardAlt }]}>
             <Txt variant="small">UTR</Txt>

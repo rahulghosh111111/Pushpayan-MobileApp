@@ -70,7 +70,7 @@ export default function OrderScreen() {
   };
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primaryText} colors={[colors.primaryText]} />}>
       <Stack.Screen options={{ title: order.orderNumber }} />
 
       <View style={{ alignItems: 'center', gap: 6 }}>
@@ -113,7 +113,7 @@ export default function OrderScreen() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View>
             <Txt variant="small">Order number</Txt>
-            <Txt variant="heading" color={colors.primary}>{order.orderNumber}</Txt>
+            <Txt variant="heading" color={colors.primaryText}>{order.orderNumber}</Txt>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
             <Badge label={order.status.replace(/_/g, ' ')} tone={orderStatusTone(order.status)} />

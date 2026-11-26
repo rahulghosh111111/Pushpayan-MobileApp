@@ -25,7 +25,8 @@ export function Txt({ variant = 'body', color, style, children, numberOfLines, b
   numberOfLines?: number; bold?: boolean;
 }) {
   const { colors } = useTheme();
-  const defaultColor = variant === 'muted' || variant === 'small' ? colors.textMuted : colors.text;
+  // Big page titles are brand green, like the website's headings
+  const defaultColor = variant === 'muted' || variant === 'small' ? colors.textMuted : variant === 'display' ? colors.heading : colors.text;
   return (
     <Text numberOfLines={numberOfLines}
       style={[TXT[variant], { color: color ?? defaultColor }, bold && { fontFamily: fonts.bold }, style]}>
@@ -45,7 +46,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
     primary:   { bg: colors.primary, pressed: colors.primaryPressed, fg: colors.onPrimary, border: colors.primary },
     accent:    { bg: colors.accent,  pressed: colors.accentPressed,  fg: colors.onAccent,  border: colors.accent },   // Buy now / Pay
     secondary: { bg: colors.card,    pressed: colors.cardAlt,        fg: colors.text,      border: colors.border },
-    ghost:     { bg: 'transparent',  pressed: colors.cardAlt,        fg: colors.primary,   border: 'transparent' },
+    ghost:     { bg: 'transparent',  pressed: colors.cardAlt,        fg: colors.primaryText, border: 'transparent' },
     danger:    { bg: colors.danger,  pressed: colors.danger,         fg: '#ffffff',        border: colors.danger },
   };
   const p = palette[variant];
@@ -77,7 +78,7 @@ export type Tone = 'success' | 'accent' | 'warning' | 'danger' | 'info' | 'neutr
 export function toneColors(tone: Tone, c: ThemeColors) {
   switch (tone) {
     case 'success': return { bg: c.primarySoft, fg: c.primarySoftText };
-    case 'accent':  return { bg: c.accentSoft,  fg: c.accentText };
+    case 'accent':  return { bg: c.accentSoft,  fg: c.accentSoftText };
     case 'warning': return { bg: c.warningSoft, fg: c.warning };
     case 'danger':  return { bg: c.dangerSoft,  fg: c.danger };
     case 'info':    return { bg: c.infoSoft,    fg: c.info };
@@ -109,7 +110,7 @@ export function Input({ label, error, hint, style, ...props }: TextInputProps & 
         onBlur={e => { setFocused(false); props.onBlur?.(e); }}
         style={[styles.input, {
           color: colors.text, backgroundColor: colors.card,
-          borderColor: error ? colors.danger : focused ? colors.primary : colors.border,
+          borderColor: error ? colors.danger : focused ? colors.primaryText : colors.border,
         }, props.multiline && { minHeight: 90, textAlignVertical: 'top' }, style]}
       />
       {error ? <Txt variant="small" color={colors.danger}>{error}</Txt>
@@ -177,7 +178,7 @@ export function Loading({ label }: { label?: string }) {
   const { colors } = useTheme();
   return (
     <View style={styles.center}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <ActivityIndicator size="large" color={colors.primaryText} />
       {label && <Txt variant="muted" style={{ marginTop: 12 }}>{label}</Txt>}
     </View>
   );

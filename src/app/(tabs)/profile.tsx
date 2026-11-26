@@ -92,7 +92,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primaryText} colors={[colors.primaryText]} />}>
       {serverFirst && <ServerSettings />}
       {savedAt && <Txt variant="small" color={colors.warning}>📡 Offline: {savedLabel(savedAt)}. Statuses may have changed since.</Txt>}
       <Card style={styles.userCard}>

@@ -65,7 +65,8 @@ export default function ProfileScreen() {
     <Card style={{ gap: space.sm }}>
       <Txt variant="title">Appearance</Txt>
       <Segmented<ThemePreference>
-        options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]}
+        // Same icons as the website's switch: day = flower, night = fruit
+        options={[{ value: 'system', label: 'System' }, { value: 'light', label: '🌸 Light' }, { value: 'dark', label: '🥭 Dark' }]}
         value={preference} onChange={setPreference} />
     </Card>
   );

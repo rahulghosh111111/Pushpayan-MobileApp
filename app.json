@@ -20,7 +20,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": [
+      "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -43,7 +43,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "CactusMart uses your photos so admins can add pictures of cacti."
+          "photosPermission": "CactusMart uses your photos so admins can add pictures of cacti.",
+          "microphonePermission": false
         }
       ],
       [
@@ -57,11 +58,6 @@
     ],
     "owner": "rahulexpoaccounts-main",
     "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
       "eas": {
         "projectId": "b51b3fd1-dd9c-40c8-a6cd-33827393ecb9"
       }

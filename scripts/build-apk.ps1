@@ -31,10 +31,20 @@ try {
     npx --yes eas-cli@latest whoami
     if ($LASTEXITCODE -ne 0) { throw 'Expo did not accept the login. Check the token and try again.' }
 
+    # First run only: register the app as a project in the Expo account named in
+    # app.json ("owner"). This saves the project ID into app.json; commit it.
+    $app = Get-Content 'app.json' -Raw | ConvertFrom-Json
+    if (-not $app.expo.extra.eas.projectId) {
+        Write-Host ''
+        Write-Host "== Registering the app in the Expo account '$($app.expo.owner)' ==" -ForegroundColor Cyan
+        npx --yes eas-cli@latest init --non-interactive --force
+        if ($LASTEXITCODE -ne 0) { throw 'Could not register the app with Expo. The messages above say why.' }
+    }
+
     Write-Host ''
     Write-Host '== Building the APK in Expo''s cloud (usually 10-25 minutes) ==' -ForegroundColor Cyan
-    Write-Host 'If asked to create the EAS project or generate a new Android keystore, answer Y.' -ForegroundColor Yellow
-    npx --yes eas-cli@latest build --platform android --profile preview
+    Write-Host 'The first build also creates the app''s signing key; Expo stores it in your account.' -ForegroundColor Yellow
+    npx --yes eas-cli@latest build --platform android --profile preview --non-interactive
     if ($LASTEXITCODE -ne 0) { throw 'The build did not finish. The messages above say why.' }
 
     Write-Host ''

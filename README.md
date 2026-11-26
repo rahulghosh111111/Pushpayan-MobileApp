@@ -209,6 +209,11 @@ Builds happen in Expo's cloud (**EAS Build**), so you don't need a Mac or Androi
 
 ## Known gaps
 
+- **Plain HTTP is allowed** (`usesCleartextTraffic` in `app.json`), so test builds can
+  reach the development backend on your PC (`http://…:3000`). Once your backend runs on
+  `https://`, remove that `expo-build-properties` entry from `app.json` before building
+  the Play Store version.
+
 - **Razorpay on a real phone is untested so far.** It was tested in the browser preview
   against the backend with a stand-in Razorpay server. Before going live, do a test
   payment on an Android phone and an iPhone with your Razorpay **test keys**. In

@@ -42,7 +42,16 @@
         {
           "photosPermission": "CactusMart uses your photos so admins can add pictures of cacti."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
       ]
-    ]
+    ],
+    "owner": "rahulexpoaccounts-main"
   }
 }

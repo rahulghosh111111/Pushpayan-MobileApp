@@ -10,8 +10,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://10.135.50.82:3000",
-        "ALLOW_HTTP_BACKEND": "1"
+        "EXPO_PUBLIC_API_URL": "http://10.135.50.82:3000"
       }
     },
     "production": {

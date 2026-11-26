@@ -1,4 +1,4 @@
-// One cactus: photos, details, buy or bid, and its care guide.
+// One product: photos, details, buy or bid, and its care guide.
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -43,7 +43,7 @@ export default function CactusDetailScreen() {
   const [savedAt, setSavedAt]   = useState<number | null>(null);   // showing the offline copy
 
   const load = useCallback(async (refresh = false) => {
-    if (!Number.isInteger(cactusId)) { setError('Invalid cactus'); setLoading(false); return; }
+    if (!Number.isInteger(cactusId)) { setError('Invalid product'); setLoading(false); return; }
     refresh ? setRefreshing(true) : setLoading(true);
     setError(null);
     try {
@@ -69,7 +69,7 @@ export default function CactusDetailScreen() {
   useOnReconnect(() => load(true));
 
   if (loading) return <Loading />;
-  if (error || !cactus) return <Screen><ErrorState message={error ?? 'Cactus not found'} onRetry={() => load()} /></Screen>;
+  if (error || !cactus) return <Screen><ErrorState message={error ?? 'Product not found'} onRetry={() => load()} /></Screen>;
 
   const images = cactus.media.filter(m => m.type === 'Image');
   const video  = cactus.media.find(m => m.type === 'Video');
@@ -109,7 +109,7 @@ export default function CactusDetailScreen() {
     } finally {
       setAdding(false);
     }
-  }, thenCheckout ? 'Log in to buy this cactus.' : 'Log in to add items to your cart.');
+  }, thenCheckout ? 'Log in to buy this product.' : 'Log in to add items to your cart.');
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
@@ -117,13 +117,13 @@ export default function CactusDetailScreen() {
 
       {/* ── Photos ── */}
       <View style={{ gap: space.sm }}>
-        <CactusImage url={images[photo]?.url} style={styles.mainImage} emojiSize={72} />
+        <CactusImage url={images[photo]?.url} category={cactus.categoryName} style={styles.mainImage} emojiSize={72} />
         {images.length > 1 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
             {images.map((img, i) => (
               <Pressable key={img.id} onPress={() => setPhoto(i)} accessibilityLabel={`Photo ${i + 1}`}
                 style={[styles.thumbWrap, { borderColor: i === photo ? colors.primary : 'transparent' }]}>
-                <CactusImage url={img.url} style={styles.thumb} emojiSize={18} />
+                <CactusImage url={img.url} category={cactus.categoryName} style={styles.thumb} emojiSize={18} />
               </Pressable>
             ))}
           </ScrollView>
@@ -140,7 +140,7 @@ export default function CactusDetailScreen() {
           <Badge label={cactus.categoryName} tone="success" />
           {auction && <Badge label="Live auction" tone="danger" />}
         </View>
-        <Txt variant="display">{cactus.name}</Txt>
+        <Txt variant="display" color={colors.heading}>{cactus.name}</Txt>
         {cactus.ratingCount > 0 && (
           <Txt variant="label" color={colors.gold}>★ {cactus.rating.toFixed(1)} <Txt variant="small">· {cactus.ratingCount} ratings</Txt></Txt>
         )}
@@ -195,12 +195,12 @@ export default function CactusDetailScreen() {
         <Card style={{ gap: space.md }}>
           <View style={styles.between}>
             <Txt variant="muted">Price</Txt>
-            <Txt variant="display" color={colors.primary}>{money(cactus.basePrice)}</Txt>
+            <Txt variant="display" color={colors.accentText}>{money(cactus.basePrice)}</Txt>
           </View>
           <Button title={inCart ? '✓ In cart — view cart' : `Add to cart — ${money(cactus.basePrice)}`}
             variant={inCart ? 'secondary' : 'primary'} size="lg" loading={adding} onPress={() => addToCart(false)}
             icon={inCart ? undefined : <Ionicons name="cart-outline" size={18} color={colors.onPrimary} />} />
-          <Button title="Buy now" variant="secondary" size="lg" disabled={adding} onPress={() => addToCart(true)} />
+          <Button title="Buy now" variant="accent" size="lg" disabled={adding} onPress={() => addToCart(true)} />
         </Card>
       )}
 

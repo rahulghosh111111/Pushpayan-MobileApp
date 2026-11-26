@@ -1,5 +1,5 @@
 // Razorpay Checkout in the BROWSER preview: load checkout.js into the page and
-// open Razorpay's own popup, the same way the CactusMart website does.
+// open Razorpay's own popup, the same way the Pushpayan website does.
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';

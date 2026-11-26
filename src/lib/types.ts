@@ -1,4 +1,4 @@
-// Shapes of the data returned by the CactusMart API.
+// Shapes of the data returned by the Pushpayan API.
 
 export type Role = 'user' | 'admin';
 export interface AuthUser { id: string; username: string; email: string; role: Role; avatar: string | null }

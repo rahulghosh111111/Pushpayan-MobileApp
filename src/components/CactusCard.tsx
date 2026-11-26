@@ -1,4 +1,4 @@
-// One cactus in the Browse grid.
+// One product in the Shop grid.
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
@@ -15,11 +15,11 @@ export function CactusCard({ cactus }: { cactus: CactusListItem }) {
       onPress={() => router.push(`/cactus/${cactus.id}`)}
       accessibilityRole="button"
       accessibilityLabel={`${cactus.name}, ${cactus.hasAuction ? 'live auction' : money(cactus.basePrice)}`}
-      style={({ pressed }) => [styles.card, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.85 : 1 }]}>
+      style={({ pressed }) => [styles.card, { backgroundColor: colors.productCard, borderColor: colors.border, opacity: pressed ? 0.85 : 1 }]}>
       <View>
-        <CactusImage url={cactus.thumbnailUrl} style={styles.image} />
+        <CactusImage url={cactus.thumbnailUrl} category={cactus.categoryName} style={styles.image} />
         <View style={styles.badges}>
-          <Badge label={cactus.categoryName} tone="success" />
+          <Badge label={cactus.categoryName} tone="accent" />
           {cactus.hasAuction && <Badge label="🔨 Live" tone="danger" />}
         </View>
       </View>
@@ -30,7 +30,7 @@ export function CactusCard({ cactus }: { cactus: CactusListItem }) {
         )}
         <View style={styles.footer}>
           <Txt variant="small">{cactus.hasAuction ? 'starts at' : 'price'}</Txt>
-          <Txt variant="title" color={colors.primary} bold>{money(cactus.basePrice)}</Txt>
+          <Txt variant="title" color={colors.accentText} bold>{money(cactus.basePrice)}</Txt>
         </View>
       </View>
     </Pressable>

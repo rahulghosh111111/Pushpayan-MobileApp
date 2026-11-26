@@ -1,4 +1,4 @@
-// Is the CactusMart server reachable right now?
+// Is the Pushpayan server reachable right now?
 //
 // "Offline" means the phone can't reach the backend: no internet / Wi-Fi, a
 // different network, or the server is switched off. We learn it from:

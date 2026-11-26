@@ -63,7 +63,7 @@ export default function AuctionsScreen() {
         const t = timeLeft(item.endsAt, now);
         return (
           <Card onPress={() => router.push(`/cactus/${item.cactusId}`)} style={styles.card}>
-            <CactusImage url={item.thumbnailUrl} style={styles.thumb} emojiSize={30} />
+            <CactusImage url={item.thumbnailUrl} category={item.categoryName} style={styles.thumb} emojiSize={30} />
             <View style={{ flex: 1, gap: 4 }}>
               <Badge label={item.categoryName} tone="success" />
               <Txt variant="title" numberOfLines={1}>{item.cactusName}</Txt>

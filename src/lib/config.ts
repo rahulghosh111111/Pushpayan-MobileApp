@@ -1,4 +1,4 @@
-// Where the CactusMart Express backend lives.
+// Where the Pushpayan Express backend lives.
 //
 // 0. A server address typed into the app (Profile → Server), saved on the phone.
 //    Lets one installed APK use any backend (Wi-Fi PC, public tunnel, hosted

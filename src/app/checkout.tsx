@@ -101,7 +101,7 @@ export default function CheckoutScreen() {
 
   const openUpiApp = () => {
     if (!upiId) return;
-    const url = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=CactusMart&am=${totals.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent('CactusMart order')}`;
+    const url = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Pushpayan Nursery')}&am=${totals.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Pushpayan order')}`;
     Linking.openURL(url).catch(() => showToast('No UPI app found on this phone', 'error'));
   };
 
@@ -124,10 +124,10 @@ export default function CheckoutScreen() {
       if (method === 'razorpay') {
         if (!order.razorpay) throw new Error('Online payment could not start. You can pay from your order page.');
         const outcome = await payWithRazorpay(order.id, order.razorpay);
-        if (outcome === 'paid') showToast('Payment successful! Thank you 🌵');
+        if (outcome === 'paid') showToast('Payment successful! Thank you 🌸');
         else showToast('Payment not completed. You can pay any time from your order page.', 'error');
       } else {
-        showToast('Order placed! 🌵');
+        showToast('Order placed! 🌸');
       }
       router.replace(`/order/${order.id}`);
     } catch (err) {
@@ -208,14 +208,14 @@ export default function CheckoutScreen() {
             {option('googlepay', '🔵', 'Google Pay / UPI (manual)', 'Pay our UPI ID, then enter the transaction ID')}
 
             {method === 'razorpay' && config.onlinePayments && (
-              <Txt variant="small">🔒 You'll pay in Razorpay's secure window. CactusMart never sees your card or UPI PIN.</Txt>
+              <Txt variant="small">🔒 You'll pay in Razorpay's secure window. Pushpayan never sees your card or UPI PIN.</Txt>
             )}
 
             {method === 'googlepay' && (
               <View style={{ gap: space.md }}>
                 <View style={[styles.note, { backgroundColor: colors.cardAlt }]}>
                   <Txt variant="muted">
-                    Send {money(totals.total)} to CactusMart{upiId ? ` (${upiId})` : ''} from any UPI app, then enter the
+                    Send {money(totals.total)} to Pushpayan Nursery{upiId ? ` (${upiId})` : ''} from any UPI app, then enter the
                     UPI transaction ID (UTR). Your order ships after we verify the payment.
                   </Txt>
                 </View>
@@ -256,7 +256,7 @@ export default function CheckoutScreen() {
               </Txt>
             </Card>
             <Card>
-              <Txt variant="title" style={{ marginBottom: space.sm }}>🌵 Items ({shownItems.length})</Txt>
+              <Txt variant="title" style={{ marginBottom: space.sm }}>🪴 Items ({shownItems.length})</Txt>
               {shownItems.map(i => <Row key={i.cactusId} label={`${i.name} × ${i.quantity}`} value={money(i.price * i.quantity)} />)}
               <Divider />
               <Row label="Subtotal" value={money(totals.subtotal)} />
@@ -267,7 +267,7 @@ export default function CheckoutScreen() {
             </Card>
             {apiError ? <Txt variant="label" color={colors.danger}>⚠️ {apiError}</Txt> : null}
             <Button title={method === 'razorpay' ? `Pay ${money(totals.total)}` : `Place order · ${money(totals.total)}`}
-              size="lg" loading={placing} onPress={placeOrder} />
+              variant="accent" size="lg" loading={placing} onPress={placeOrder} />
             <Txt variant="small" style={{ textAlign: 'center' }}>Ordering as {user?.username}</Txt>
           </>
         )}

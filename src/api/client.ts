@@ -1,4 +1,4 @@
-// One place that talks HTTP to the CactusMart Express backend.
+// One place that talks HTTP to the Pushpayan Express backend.
 // The login token is sent as "Authorization: Bearer <token>", which the
 // backend's authenticate middleware already accepts (no cookies needed).
 import { getApiUrl } from '@/lib/config';
@@ -73,7 +73,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
     report(false);
     throw new ApiError(0, aborted
       ? 'The server took too long to respond. Please try again.'
-      : `Can't reach the CactusMart server (${getApiUrl()}). Check your internet connection, or change the server address in Profile.`);
+      : `Can't reach the Pushpayan server (${getApiUrl()}). Check your internet connection, or change the server address in Profile.`);
   } finally {
     clearTimeout(timer);
   }

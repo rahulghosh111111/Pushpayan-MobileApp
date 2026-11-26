@@ -59,15 +59,16 @@ export default function RootLayout() {
 }
 
 function RootStack() {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   return (
     <>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {/* light status bar text on the dark green top bar */}
+      <StatusBar style="light" />
       <Stack
         screenOptions={{
-          headerStyle:         { backgroundColor: colors.card },
-          headerTintColor:     colors.primary,
-          headerTitleStyle:    { fontFamily: fonts.semibold, color: colors.text },
+          headerStyle:         { backgroundColor: colors.brandDark },
+          headerTintColor:     colors.onBrand,
+          headerTitleStyle:    { fontFamily: fonts.semibold, color: colors.onBrand },
           headerShadowVisible: false,
           contentStyle:        { backgroundColor: colors.background },
           headerBackTitle:     'Back',
@@ -77,7 +78,7 @@ function RootStack() {
         <Stack.Screen name="checkout"          options={{ title: 'Checkout' }} />
         <Stack.Screen name="order/[id]"        options={{ title: 'Order' }} />
         <Stack.Screen name="login"             options={{ title: 'Welcome', presentation: 'modal' }} />
-        <Stack.Screen name="admin/cactus-form" options={{ title: 'Cactus' }} />
+        <Stack.Screen name="admin/cactus-form" options={{ title: 'Product' }} />
         <Stack.Screen name="+not-found"        options={{ title: 'Not found' }} />
       </Stack>
     </>

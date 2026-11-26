@@ -35,7 +35,7 @@ export function Txt({ variant = 'body', color, style, children, numberOfLines, b
 }
 
 // ── Button ────────────────────────────────────────────────────
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger';
 export function Button({ title, onPress, variant = 'primary', loading, disabled, icon, style, size = 'md' }: {
   title: string; onPress?: () => void; variant?: ButtonVariant; loading?: boolean; disabled?: boolean;
   icon?: ReactNode; style?: StyleProp<ViewStyle>; size?: 'sm' | 'md' | 'lg';
@@ -43,6 +43,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
   const { colors } = useTheme();
   const palette: Record<ButtonVariant, { bg: string; pressed: string; fg: string; border: string }> = {
     primary:   { bg: colors.primary, pressed: colors.primaryPressed, fg: colors.onPrimary, border: colors.primary },
+    accent:    { bg: colors.accent,  pressed: colors.accentPressed,  fg: colors.onAccent,  border: colors.accent },   // Buy now / Pay
     secondary: { bg: colors.card,    pressed: colors.cardAlt,        fg: colors.text,      border: colors.border },
     ghost:     { bg: 'transparent',  pressed: colors.cardAlt,        fg: colors.primary,   border: 'transparent' },
     danger:    { bg: colors.danger,  pressed: colors.danger,         fg: '#ffffff',        border: colors.danger },
@@ -72,10 +73,11 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
 }
 
 // ── Badge ─────────────────────────────────────────────────────
-export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'gold';
+export type Tone = 'success' | 'accent' | 'warning' | 'danger' | 'info' | 'neutral' | 'gold';
 export function toneColors(tone: Tone, c: ThemeColors) {
   switch (tone) {
     case 'success': return { bg: c.primarySoft, fg: c.primarySoftText };
+    case 'accent':  return { bg: c.accentSoft,  fg: c.accentText };
     case 'warning': return { bg: c.warningSoft, fg: c.warning };
     case 'danger':  return { bg: c.dangerSoft,  fg: c.danger };
     case 'info':    return { bg: c.infoSoft,    fg: c.info };
@@ -181,7 +183,7 @@ export function Loading({ label }: { label?: string }) {
   );
 }
 
-export function EmptyState({ emoji = '🌵', title, message, actionLabel, onAction, secondaryLabel, onSecondary }: {
+export function EmptyState({ emoji = '🪴', title, message, actionLabel, onAction, secondaryLabel, onSecondary }: {
   emoji?: string; title: string; message?: string; actionLabel?: string; onAction?: () => void;
   secondaryLabel?: string; onSecondary?: () => void;
 }) {

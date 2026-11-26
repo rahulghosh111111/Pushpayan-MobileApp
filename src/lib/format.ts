@@ -1,4 +1,4 @@
-// Formatting helpers. Every price in CactusMart is in Indian rupees (INR),
+// Formatting helpers. Every price in Pushpayan is in Indian rupees (INR),
 // formatted like the website: ₹499, ₹1,799, ₹26.18.
 // Shipping and tax rules come from the server (GET /api/config) and the
 // SERVER calculates the real totals when an order is placed.

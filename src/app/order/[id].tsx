@@ -60,7 +60,7 @@ export default function OrderScreen() {
     try {
       const { razorpay } = await orderApi.pay(order.id);
       const outcome = await payWithRazorpay(order.id, razorpay);
-      showToast(outcome === 'paid' ? 'Payment successful! Thank you 🌵' : 'Payment not completed', outcome === 'paid' ? 'success' : 'info');
+      showToast(outcome === 'paid' ? 'Payment successful! Thank you 🌸' : 'Payment not completed', outcome === 'paid' ? 'success' : 'info');
     } catch (err) {
       showToast(errorMessage(err, 'Payment could not start'), 'error');
     } finally {
@@ -75,14 +75,14 @@ export default function OrderScreen() {
 
       <View style={{ alignItems: 'center', gap: 6 }}>
         <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt style={{ fontSize: 36 }}>{rejected ? '⚠️' : unpaid ? '💳' : '🌵'}</Txt>
+          <Txt style={{ fontSize: 36 }}>{rejected ? '⚠️' : unpaid ? '💳' : '🌸'}</Txt>
         </View>
         <Txt variant="display" style={{ textAlign: 'center' }}>
           {rejected ? 'Payment not verified' : unpaid ? 'Payment not completed' : pending ? 'Order received!' : 'Order confirmed!'}
         </Txt>
         <Txt variant="muted" style={{ textAlign: 'center' }}>
           {unpaid ? 'Your order is saved. Pay now to confirm it.'
-            : `Thank you, ${order.address.firstName}! ${rejected ? 'Please contact us about this order.' : 'Your cacti will be packed with care.'}`}
+            : `Thank you, ${order.address.firstName}! ${rejected ? 'Please contact us about this order.' : 'Your order will be packed with care.'}`}
         </Txt>
       </View>
 
@@ -93,7 +93,7 @@ export default function OrderScreen() {
       )}
 
       {unpaid && order.paymentMethod === 'razorpay' && (
-        <Button title={`Pay ${money(order.total)} now`} size="lg" loading={paying} onPress={payNow} />
+        <Button title={`Pay ${money(order.total)} now`} variant="accent" size="lg" loading={paying} onPress={payNow} />
       )}
 
       {pending && (

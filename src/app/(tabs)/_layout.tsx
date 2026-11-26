@@ -1,13 +1,27 @@
 // Bottom tab bar. The Admin tab only appears for admin accounts.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
+import { Text, View, type ColorValue } from 'react-native';
+import { BrandMark } from '@/components/BrandMark';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useTheme } from '@/context/ThemeContext';
 import { fonts } from '@/lib/theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+// Logo + name in the green top bar of the Home tab
+function BrandTitle() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <BrandMark size={34} />
+      <View>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 17, letterSpacing: 2.2, color: '#ffffff' }}>PUSHPAYAN</Text>
+        <Text style={{ fontFamily: fonts.semibold, fontSize: 9, letterSpacing: 4.5, color: '#A8C9B5', marginTop: -2 }}>NURSERY</Text>
+      </View>
+    </View>
+  );
+}
 const icon = (name: IconName) => ({ color, size }: { color: ColorValue; size: number }) =>
   <Ionicons name={name} color={color as string} size={size} />;
 
@@ -23,16 +37,17 @@ export default function TabLayout() {
         tabBarInactiveTintColor: colors.textFaint,
         tabBarStyle:             { backgroundColor: colors.card, borderTopColor: colors.border },
         tabBarLabelStyle:        { fontFamily: fonts.medium, fontSize: 11 },
-        headerStyle:             { backgroundColor: colors.card },
-        headerTitleStyle:        { fontFamily: fonts.display, fontSize: 22, color: colors.text },
+        headerStyle:             { backgroundColor: colors.brandDark },
+        headerTitleStyle:        { fontFamily: fonts.display, fontSize: 22, color: colors.onBrand },
         headerShadowVisible:     false,
         sceneStyle:              { backgroundColor: colors.background },
       }}>
-      <Tabs.Screen name="index"    options={{ title: 'CactusMart',    tabBarLabel: 'Home',     tabBarIcon: icon('leaf-outline') }} />
+      <Tabs.Screen name="index"    options={{ title: 'Pushpayan',     tabBarLabel: 'Home',     tabBarIcon: icon('leaf-outline'),
+                                              headerTitle: () => <BrandTitle /> }} />
       <Tabs.Screen name="auctions" options={{ title: 'Live Auctions', tabBarLabel: 'Auctions', tabBarIcon: icon('hammer-outline') }} />
       <Tabs.Screen name="cart"     options={{ title: 'My Cart',       tabBarLabel: 'Cart',     tabBarIcon: icon('cart-outline'),
                                               tabBarBadge: totalItems > 0 ? totalItems : undefined,
-                                              tabBarBadgeStyle: { backgroundColor: colors.primary, fontFamily: fonts.semibold } }} />
+                                              tabBarBadgeStyle: { backgroundColor: colors.accent, fontFamily: fonts.semibold } }} />
       <Tabs.Screen name="profile"  options={{ title: 'Profile',       tabBarLabel: 'Profile',  tabBarIcon: icon('person-outline') }} />
       <Tabs.Screen name="admin"    options={{ title: 'Admin',         tabBarLabel: 'Admin',    tabBarIcon: icon('settings-outline'),
                                               ...(isAdmin ? {} : { href: null }) }} />

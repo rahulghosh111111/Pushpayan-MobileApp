@@ -75,7 +75,7 @@ export default function ProfileScreen() {
     return (
       <Screen>
         {serverFirst && <ServerSettings />}
-        <EmptyState emoji="👤" title="Welcome to CactusMart" message="Log in to track your bids and orders."
+        <EmptyState emoji="👤" title="Welcome to Pushpayan" message="Log in to track your bids and orders."
           actionLabel="Log in" onAction={() => router.push('/login')}
           secondaryLabel="Create an account" onSecondary={() => router.push({ pathname: '/login', params: { mode: 'register' } })} />
         {appearance}

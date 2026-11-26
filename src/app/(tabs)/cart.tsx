@@ -28,7 +28,7 @@ export default function CartScreen() {
     return (
       <Screen>
         <EmptyState emoji="🛒" title="Your cart lives in your account"
-          message="Log in to add cacti to your cart. It's the same cart as on the CactusMart website."
+          message="Log in to add plants to your cart. It's the same cart as on the Pushpayan website."
           actionLabel="Log in or register"
           onAction={() => router.push({ pathname: '/login', params: { reason: 'Log in to see your cart.' } })} />
       </Screen>
@@ -38,7 +38,7 @@ export default function CartScreen() {
   if (items.length === 0) {
     return (
       <Screen>
-        <EmptyState emoji="🛒" title="Your cart is empty" message="Find a cactus you love and add it here."
+        <EmptyState emoji="🛒" title="Your cart is empty" message="Find a plant you love and add it here."
           actionLabel="Browse collection" onAction={() => router.navigate('/')}
           secondaryLabel="View auctions" onSecondary={() => router.navigate('/auctions')} />
       </Screen>
@@ -58,7 +58,7 @@ export default function CartScreen() {
       {items.map(item => (
         <Card key={item.cactusId} style={styles.item}>
           <Pressable onPress={() => router.push(`/cactus/${item.cactusId}`)}>
-            <CactusImage url={item.thumbnailUrl} style={styles.thumb} emojiSize={26} />
+            <CactusImage url={item.thumbnailUrl} category={item.categoryName} style={styles.thumb} emojiSize={26} />
           </Pressable>
           <View style={{ flex: 1, gap: 2 }}>
             <Txt variant="title" numberOfLines={1}>{item.name}</Txt>

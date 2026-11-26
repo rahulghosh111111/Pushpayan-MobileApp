@@ -1,4 +1,4 @@
-// Add or edit a cactus (admin only). Photos come from the phone's gallery.
+// Add or edit a product (admin only). Photos come from the phone's gallery.
 import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -101,7 +101,7 @@ export default function CactusFormScreen() {
       }
       if (editId) await adminApi.updateCactus(editId, fd);
       else await adminApi.createCactus(fd);
-      showToast(editId ? 'Cactus updated' : '🌵 Cactus added!');
+      showToast(editId ? 'Product updated' : '🪴 Product added!');
       router.back();
     } catch (err) {
       showToast(errorMessage(err, 'Save failed'), 'error');
@@ -113,10 +113,10 @@ export default function CactusFormScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
-        <Stack.Screen options={{ title: editId ? 'Edit cactus' : 'Add cactus' }} />
+        <Stack.Screen options={{ title: editId ? 'Edit product' : 'Add product' }} />
 
         <Card style={{ gap: space.md }}>
-          <Input label="Name *" value={form.name} onChangeText={v => set('name', v)} error={errors.name} placeholder="Golden Barrel" />
+          <Input label="Name *" value={form.name} onChangeText={v => set('name', v)} error={errors.name} placeholder="Grafted Alphonso Mango Sapling" />
           <View style={{ gap: 6 }}>
             <Txt variant="label">Category *</Txt>
             <View style={styles.wrap}>
@@ -183,7 +183,7 @@ export default function CactusFormScreen() {
           </Card>
         )}
 
-        <Button title={editId ? 'Save changes' : 'Add cactus'} size="lg" loading={saving} onPress={save} />
+        <Button title={editId ? 'Save changes' : 'Add product'} size="lg" loading={saving} onPress={save} />
       </Screen>
     </KeyboardAvoidingView>
   );

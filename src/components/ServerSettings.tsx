@@ -1,4 +1,4 @@
-// Profile → Server: choose which CactusMart backend the app talks to.
+// Profile → Server: choose which Pushpayan backend the app talks to.
 //
 // The APK has a server address built in (e.g. your PC on Wi-Fi). Typing a
 // public address here (a hosted backend, or a tunnel to your PC) lets the same

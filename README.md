@@ -1,14 +1,19 @@
-# CactusMart Mobile 🌵
+# Pushpayan Nursery: mobile app
 
-The CactusMart shop as a phone app for **Android and iPhone**, built from one codebase.
-It uses the same backend, database and accounts as the CactusMart website
+The Pushpayan Nursery shop as a phone app for **Android and iPhone**, built from one codebase.
+It uses the same backend, database and accounts as the Pushpayan website
 (repo `rahulghosh111111/MyWebsite.com`). A cart, order or bid made in the app shows
 up on the website too.
 
+The project started as "CactusMart". Some internal names still say so and are safe to
+leave: the `cactusmart` URL scheme and package ID in `app.json`, the `cactus/` routes,
+the `CACTUSMART_BACKEND_DIR` setting and the saved-data keys on the phone (renaming
+those would log everyone out). Customers never see them.
+
 ## Features
 
-- **Browse:** search, category filter and an endless grid of cacti.
-- **Plant page:** photo gallery, rating, care guide, video link, add to cart / buy now.
+- **Browse:** search, category filter and an endless grid of plants, pots and supplies.
+- **Product page:** photo gallery, rating, care guide, video link, add to cart / buy now.
 - **Live auctions:** ticking countdowns, quick bid choices, bid history.
 - **Cart and checkout:** a 3-step checkout (address → payment → review). Prices are in
   **₹ (INR)**; shipping and tax rules come from the server.
@@ -29,7 +34,7 @@ up on the website too.
 - **Admin tab (admins only):**
   - stats and a weekly chart
   - approve or reject Google Pay payments, with an audit log
-  - add, edit and delete cacti, with photos from the gallery
+  - add, edit and delete products, with photos from the gallery
 
 ## Tech stack
 
@@ -42,7 +47,7 @@ up on the website too.
 | Login storage | `expo-secure-store` (encrypted Keychain/Keystore; `localStorage` in the browser preview) |
 | Photos | `expo-image-picker` |
 | Payments | Razorpay Checkout. On phones it opens inside `react-native-webview` (works in Expo Go); in the browser preview it loads Razorpay's script. The backend verifies every payment's signature. |
-| Backend | The CactusMart **Node.js + Express + PostgreSQL** API, unchanged. The app sends `Authorization: Bearer <token>`. |
+| Backend | The Pushpayan **Node.js + Express + PostgreSQL** API, unchanged. The app sends `Authorization: Bearer <token>`. |
 
 ## How the app and the website are connected
 
@@ -52,7 +57,7 @@ The app has **no backend of its own**. It uses the website's backend
 | If you change… | …the app gets it | How |
 |---|---|---|
 | Backend code (`PoojaNew/backend`) | ✅ immediately | `npm run dev` runs the backend with auto-restart; the app calls it on every request |
-| Data: cacti, prices, orders, users | ✅ immediately | Same database |
+| Data: products, prices, orders, users | ✅ immediately | Same database |
 | Shipping, tax, Razorpay on/off | ✅ immediately | The app reads them from `GET /api/config` |
 | The backend's `PORT` (in its `.env`) | ✅ next `npm run dev` | `npm run dev` reads it and passes it to the app |
 | Renaming or removing API fields or endpoints | ❌ needs an app update | The app's code uses those names; add new fields instead of renaming |
@@ -182,11 +187,11 @@ src/
 ├── app/                      Screens (Expo Router: file = screen)
 │   ├── _layout.tsx           Fonts, splash screen, providers, screen stack
 │   ├── (tabs)/               Bottom tabs: index (Home), auctions, cart, profile, admin
-│   ├── cactus/[id].tsx       Plant page with buy / bid
+│   ├── cactus/[id].tsx       Product page with buy / bid
 │   ├── checkout.tsx          3-step checkout
 │   ├── order/[id].tsx        Order confirmation / details
 │   ├── login.tsx             Log in / register (modal)
-│   └── admin/cactus-form.tsx Add / edit a cactus
+│   └── admin/cactus-form.tsx Add / edit a product
 ├── api/                      HTTP client + one function per backend endpoint
 ├── context/                  Auth, cart, theme and toast state
 ├── components/               Reusable UI (buttons, cards, inputs, badges…)
@@ -210,7 +215,7 @@ src/
 Builds happen in Expo's cloud (**EAS Build**), so you don't need a Mac or Android Studio.
 
 1. Change `ios.bundleIdentifier` and `android.package` in `app.json` from
-   `com.cactusmart.app` to an ID you own, e.g. `com.yourname.cactusmart`. It can't be
+   `com.cactusmart.app` to an ID you own, e.g. `com.pushpayan.app`. It can't be
    changed after you publish.
 2. Deploy the backend online with **HTTPS**, then set `EXPO_PUBLIC_API_URL` to it. A
    phone in someone else's pocket can't reach your computer.
@@ -224,8 +229,8 @@ Builds happen in Expo's cloud (**EAS Build**), so you don't need a Mac or Androi
 4. **Google Play:** a developer account costs a one-time $25.
    **Apple App Store:** the Apple Developer Program costs $99/year. EAS builds and
    signs the iPhone app in the cloud.
-5. Replace `assets/icon.png`, `assets/splash-icon.png` and the Android icon files with
-   CactusMart artwork. They are still the Expo template's placeholders.
+5. The app icon, Android icon files and splash screen already use the Pushpayan logo
+   (`assets/`). The logo used inside the app is `assets/brand/pushpayan-mark.png`.
 
 ## Known gaps
 

@@ -1,7 +1,7 @@
 // Offline copies of what the app last loaded, kept on the phone
 // (AsyncStorage; localStorage in the browser preview).
 //
-// Only things worth *looking at* offline are saved: the catalogue, cactus
+// Only things worth *looking at* offline are saved: the catalogue, product
 // pages, auctions, your bids/orders and your cart. Buying, bidding and admin
 // actions always need the server, because prices and stock must be live.
 import AsyncStorage from '@react-native-async-storage/async-storage';

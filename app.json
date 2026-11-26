@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "CactusMart",
+    "name": "Pushpayan",
     "slug": "cactusmart",
     "version": "1.0.0",
     "scheme": "cactusmart",
@@ -14,7 +14,7 @@
     "android": {
       "package": "com.cactusmart.app",
       "adaptiveIcon": {
-        "backgroundColor": "#2d7425",
+        "backgroundColor": "#F8F9F6",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -36,14 +36,14 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 160,
-          "backgroundColor": "#1a2e1a"
+          "imageWidth": 220,
+          "backgroundColor": "#F8F9F6"
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "CactusMart uses your photos so admins can add pictures of cacti.",
+          "photosPermission": "Pushpayan uses your photos so admins can add product pictures.",
           "microphonePermission": false
         }
       ],

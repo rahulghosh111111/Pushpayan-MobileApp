@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { errorMessage } from '@/api/client';
+import { BrandMark } from '@/components/BrandMark';
 import { Button, Card, Input, Screen, Segmented, Txt } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -47,10 +48,10 @@ export default function LoginScreen() {
     try {
       if (mode === 'login') {
         await login(email.trim(), password);
-        showToast('Welcome back! 🌵');
+        showToast('Welcome back! 🌸');
       } else {
         await register(username.trim(), email.trim(), password);
-        showToast('Account created! Welcome 🌵');
+        showToast('Account created! Welcome to Pushpayan 🌸');
       }
       close();
     } catch (err) {
@@ -64,8 +65,9 @@ export default function LoginScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         <View style={{ alignItems: 'center', gap: 4 }}>
-          <Txt style={{ fontSize: 44 }}>🌵</Txt>
-          <Txt variant="display">CactusMart</Txt>
+          <BrandMark size={72} style={{ marginBottom: 4 }} />
+          <Txt variant="title" bold color={colors.heading} style={{ letterSpacing: 2.5 }}>PUSHPAYAN</Txt>
+          <Txt variant="small" style={{ letterSpacing: 5, marginTop: -4 }}>NURSERY</Txt>
           <Txt variant="muted" style={{ textAlign: 'center' }}>{reason || 'Log in to shop, bid and track your orders.'}</Txt>
         </View>
 
@@ -78,7 +80,7 @@ export default function LoginScreen() {
         <Card style={{ gap: space.md }}>
           {mode === 'register' && (
             <Input label="Username" value={username} onChangeText={setUsername} error={errors.username}
-              placeholder="cactus_lover" autoCapitalize="none" autoComplete="username" textContentType="username" />
+              placeholder="plant_lover" autoCapitalize="none" autoComplete="username" textContentType="username" />
           )}
           <Input label="Email" value={email} onChangeText={setEmail} error={errors.email}
             placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />

@@ -1,7 +1,7 @@
 // Razorpay Checkout on a PHONE.
 // The official react-native-razorpay SDK is not available in Expo Go, so this
 // opens Razorpay's own web checkout (checkout.js) inside a WebView. Card numbers
-// and UPI PINs are typed into Razorpay's page and never reach CactusMart's code.
+// and UPI PINs are typed into Razorpay's page and never reach Pushpayan's code.
 // The browser preview uses RazorpaySheet.web.tsx instead.
 import { useMemo } from 'react';
 import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -16,7 +16,7 @@ function checkoutHtml(options: object) {
   const json = JSON.stringify(options).replace(/</g, '\\u003c');
   return `<!doctype html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<style>html,body{margin:0;height:100%;background:#1a2e1a;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center}</style>
+<style>html,body{margin:0;height:100%;background:#1E4D3B;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center}</style>
 </head><body><p>Opening secure payment…</p><script>
 function send(m){window.ReactNativeWebView.postMessage(JSON.stringify(m));}
 var s=document.createElement('script');s.src=${JSON.stringify(CHECKOUT_SCRIPT)};

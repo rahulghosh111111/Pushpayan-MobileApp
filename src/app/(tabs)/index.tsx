@@ -1,4 +1,4 @@
-// Home: search, category filter and an endless grid of cacti.
+// Home: search, category filter and an endless grid of products.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -81,8 +81,8 @@ export default function HomeScreen() {
   const header = (
     <View style={styles.header}>
       <View>
-        <Txt variant="display">Browse Cacti</Txt>
-        <Txt variant="muted">{loading ? 'Loading…' : `${totalCount} species available`}</Txt>
+        <Txt variant="display" color={colors.heading}>Shop Plants & Supplies</Txt>
+        <Txt variant="muted">{loading ? 'Loading…' : `${totalCount} ${totalCount === 1 ? 'product' : 'products'} available`}</Txt>
         {savedAt && <Txt variant="small" color={colors.warning}>📡 Offline: {savedLabel(savedAt)}</Txt>}
       </View>
       <View style={[styles.search, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -90,12 +90,12 @@ export default function HomeScreen() {
         <TextInput
           value={searchInput}
           onChangeText={setSearchInput}
-          placeholder="Search cacti…"
+          placeholder="Search plants, pots & supplies…"
           placeholderTextColor={colors.textFaint}
           returnKeyType="search"
           autoCorrect={false}
           style={[styles.searchInput, { color: colors.text }]}
-          accessibilityLabel="Search cacti"
+          accessibilityLabel="Search products"
         />
         {searchInput.length > 0 && (
           <Ionicons name="close-circle" size={18} color={colors.textFaint} onPress={() => setSearchInput('')} accessibilityLabel="Clear search" />
@@ -122,7 +122,7 @@ export default function HomeScreen() {
         ListEmptyComponent={
           loading ? <Loading /> :
           error ? <ErrorState message={error} onRetry={() => load(1, 'replace')} /> :
-          <EmptyState emoji="🔍" title="No cacti found" message="Try a different search or category."
+          <EmptyState emoji="🔍" title="Nothing found" message="Try a different search or category."
             actionLabel={search || categoryId ? 'Clear filters' : undefined}
             onAction={() => { setSearchInput(''); setCategoryId(undefined); }} />
         }

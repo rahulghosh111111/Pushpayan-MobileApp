@@ -101,7 +101,7 @@ export default function AdminScreen() {
   const chart = stats?.weeklyChart ?? [];
   const maxRevenue = Math.max(1, ...chart.map(d => d.revenue));
   const STAT_CARDS = stats ? [
-    { label: 'Species',        value: String(stats.totalSpecies),  sub: `${cacti.filter(c => !c.hasAuction).length} buy-now`, icon: '🌵' },
+    { label: 'Products',        value: String(stats.totalSpecies),  sub: `${cacti.filter(c => !c.hasAuction).length} buy-now`, icon: '🪴' },
     { label: 'Live auctions',  value: String(stats.liveAuctions),   sub: 'active now',                         icon: '🔨' },
     { label: 'Bids today',     value: String(stats.bidsToday),     sub: `${money(stats.bidsTodayValue)} total`, icon: '💰' },
     { label: 'Bidders',        value: String(stats.uniqueBidders), sub: 'all time',                           icon: '👤' },
@@ -111,7 +111,7 @@ export default function AdminScreen() {
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
       <View style={styles.between}>
         <Txt variant="muted" style={{ flex: 1 }}>Manage inventory, verify payments, watch auctions.</Txt>
-        <Button title="Add cactus" size="sm" icon={<Ionicons name="add" size={16} color={colors.onPrimary} />}
+        <Button title="Add product" size="sm" icon={<Ionicons name="add" size={16} color={colors.onPrimary} />}
           onPress={() => router.push('/admin/cactus-form')} />
       </View>
 
@@ -157,7 +157,7 @@ export default function AdminScreen() {
         <Card key={order.id} style={{ gap: space.sm }}>
           <View style={styles.between}>
             <View style={{ flex: 1 }}>
-              <Txt variant="title">CM-{String(order.id).padStart(6, '0')}</Txt>
+              <Txt variant="title">PN-{String(order.id).padStart(6, '0')}</Txt>
               <Txt variant="small" numberOfLines={1}>{order.firstName} {order.lastName} · {order.email}</Txt>
               <Txt variant="small">{formatDateTime(order.createdAt)}</Txt>
             </View>
@@ -200,7 +200,7 @@ export default function AdminScreen() {
         style={[styles.search, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]} />
       {filtered.map(c => (
         <Card key={c.id} style={styles.invRow}>
-          <CactusImage url={c.thumbnailUrl} style={styles.thumb} emojiSize={20} />
+          <CactusImage url={c.thumbnailUrl} category={c.categoryName} style={styles.thumb} emojiSize={20} />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt variant="label" numberOfLines={1}>{c.name}</Txt>
             <Txt variant="small">{c.categoryName} · {money(c.basePrice)}{c.hasAuction ? ' · 🔨 auction' : ''}</Txt>

@@ -12,7 +12,8 @@ import { useCart } from '@/context/CartContext';
 import { useOnReconnect } from '@/context/ConnectionContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
-import { CARE_TIPS } from '@/lib/careTips';
+import { careTipsFor } from '@/lib/careTips';
+import { useAuth } from '@/context/AuthContext';
 import { loadWithOfflineCopy, savedLabel } from '@/lib/offlineCache';
 import { formatDateTime, money, timeLeft } from '@/lib/format';
 import { radius, space } from '@/lib/theme';
@@ -28,7 +29,11 @@ export default function CactusDetailScreen() {
   const { showToast } = useToast();
   const { isInCart, add } = useCart();
   const requireLogin = useRequireLogin();
+  const { isLoggedIn } = useAuth();
   const now = useNow();
+  // "Notify me" for sold-out products (null = unknown / logged out)
+  const [notifyOn, setNotifyOn]   = useState<boolean | null>(null);
+  const [notifying, setNotifying] = useState(false);
 
   const [cactus, setCactus]     = useState<CactusDetail | null>(null);
   const [auction, setAuction]   = useState<AuctionInfo | null>(null);
@@ -68,12 +73,31 @@ export default function CactusDetailScreen() {
   useEffect(() => { load(); }, [load]);
   useOnReconnect(() => load(true));
 
+  const soldOut = cactus?.inStock === false;
+  useEffect(() => {
+    if (!soldOut || !isLoggedIn) { setNotifyOn(null); return; }
+    catalogApi.notifyState(cactusId).then(r => setNotifyOn(r.subscribed)).catch(() => setNotifyOn(null));
+  }, [soldOut, isLoggedIn, cactusId]);
+
+  const toggleNotify = () => requireLogin(async () => {
+    setNotifying(true);
+    try {
+      const r = await catalogApi.notifyMe(cactusId, !notifyOn);
+      setNotifyOn(r.subscribed);
+      showToast(r.subscribed ? "Done! We'll email you as soon as it's back 🔔" : 'Alert cancelled', r.subscribed ? 'success' : 'info');
+    } catch (err) {
+      showToast(errorMessage(err, 'Something went wrong'), 'error');
+    } finally {
+      setNotifying(false);
+    }
+  }, 'Log in so we can email you when this is back in stock.');
+
   if (loading) return <Loading />;
   if (error || !cactus) return <Screen><ErrorState message={error ?? 'Product not found'} onRetry={() => load()} /></Screen>;
 
   const images = cactus.media.filter(m => m.type === 'Image');
   const video  = cactus.media.find(m => m.type === 'Video');
-  const tips   = CARE_TIPS[cactus.categoryName] ?? CARE_TIPS.default ?? [];
+  const tips   = careTipsFor(cactus.categoryName);
   const inCart = isInCart(cactus.id);
   const t      = auction ? timeLeft(auction.endsAt, now) : null;
   const bidOptions = auction
@@ -191,6 +215,25 @@ export default function CactusDetailScreen() {
               ))}
           </View>
         </Card>
+      ) : soldOut ? (
+        <Card style={{ gap: space.md }}>
+          <View style={styles.between}>
+            <Badge label="OUT OF STOCK" tone="neutral" />
+            <Txt variant="display" color={colors.textMuted}>{money(cactus.basePrice)}</Txt>
+          </View>
+          <Txt variant="muted">This one is sold out for now.</Txt>
+          {notifyOn ? (
+            <>
+              <View style={[styles.notified, { backgroundColor: colors.primarySoft }]}>
+                <Txt variant="label" color={colors.primarySoftText}>🔔 We'll email you when it's back</Txt>
+              </View>
+              <Button title="Cancel the alert" variant="ghost" size="sm" disabled={notifying} onPress={toggleNotify} />
+            </>
+          ) : (
+            <Button title="🔔 Notify me" size="lg" loading={notifying} onPress={toggleNotify} />
+          )}
+          <Txt variant="small">We'll send one email to your account's address when it's back in stock.</Txt>
+        </Card>
       ) : (
         <Card style={{ gap: space.md }}>
           <View style={styles.between}>
@@ -230,4 +273,5 @@ const styles = StyleSheet.create({
   between:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
   timer:     { alignItems: 'flex-end', padding: space.md, borderRadius: radius.md },
   bidGrid:   { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  notified:  { padding: space.md, borderRadius: radius.md, alignItems: 'center' },
 });

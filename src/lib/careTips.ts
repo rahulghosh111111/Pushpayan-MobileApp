@@ -45,3 +45,6 @@ export const CARE_TIPS: Record<string, CareTip[]> = {
     { icon: "📦", title: "Storage", detail: "Keep bags sealed in a cool, dry place, away from children and pets." },
   ],
 };
+
+export const careTipsFor = (category?: string | null): CareTip[] =>
+  (category && CARE_TIPS[category]) || CARE_TIPS.default || [];

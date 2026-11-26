@@ -77,6 +77,10 @@ function RootStack() {
         <Stack.Screen name="cactus/[id]"       options={{ title: 'Details' }} />
         <Stack.Screen name="checkout"          options={{ title: 'Checkout' }} />
         <Stack.Screen name="order/[id]"        options={{ title: 'Order' }} />
+        <Stack.Screen name="track/[id]"        options={{ title: 'Track order' }} />
+        <Stack.Screen name="admin/order/[id]"  options={{ title: 'Order' }} />
+        <Stack.Screen name="admin/delivery-staff" options={{ title: 'Delivery staff' }} />
+        <Stack.Screen name="auth/google"       options={{ title: 'Signing in', headerShown: false }} />
         <Stack.Screen name="login"             options={{ title: 'Welcome', presentation: 'modal' }} />
         <Stack.Screen name="admin/cactus-form" options={{ title: 'Product' }} />
         <Stack.Screen name="+not-found"        options={{ title: 'Not found' }} />

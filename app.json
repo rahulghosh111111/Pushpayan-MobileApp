@@ -54,6 +54,13 @@
             "usesCleartextTraffic": true
           }
         }
+      ],
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Pushpayan uses your location to check that we deliver to you (within 40 km of the nursery) and to guide the delivery person."
+        }
       ]
     ],
     "owner": "rahulexpoaccounts-main",

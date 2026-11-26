@@ -4,11 +4,15 @@
 //   • Razorpay: UPI / Google Pay, cards, netbanking, wallets in Razorpay's secure window
 //   • Google Pay / UPI (manual): customer pays the shop's UPI ID, enters the UTR,
 //     and an admin verifies it
+// Before payment the address is checked against the delivery area (we deliver
+// within 40 km of the nursery). The customer can share the phone's location
+// instead of relying on the typed address. The server checks again on order.
 import { useEffect, useState } from 'react';
+import * as Location from 'expo-location';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { errorMessage } from '@/api/client';
-import { orderApi } from '@/api/services';
+import { ApiError, errorMessage } from '@/api/client';
+import { deliveryApi, orderApi } from '@/api/services';
 import { Button, Card, Divider, EmptyState, Input, Loading, Row, Screen, Txt } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -18,7 +22,7 @@ import { useToast } from '@/context/ToastContext';
 import { usePayment } from '@/payments/PaymentContext';
 import { EMAIL_RE, estimateTotals, money, taxLabel } from '@/lib/format';
 import { radius, space } from '@/lib/theme';
-import type { Address, CartItem } from '@/lib/types';
+import type { Address, AreaCheck, CartItem, GeoPoint } from '@/lib/types';
 
 type Step = 'address' | 'payment' | 'review';
 type Method = 'razorpay' | 'googlepay';
@@ -45,11 +49,20 @@ export default function CheckoutScreen() {
   const [utrErr, setUtrErr]   = useState('');
   const [placing, setPlacing] = useState(false);
   const [apiError, setApiError] = useState('');
+  // Delivery area: optional phone location and the latest check
+  const [location, setLocation] = useState<GeoPoint | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [area, setArea]         = useState<AreaCheck | null>(null);
+  const [areaErr, setAreaErr]   = useState('');
   // Items shown while paying (the cart is emptied as soon as the order exists)
   const [snapshot, setSnapshot] = useState<{ items: CartItem[]; subtotal: number } | null>(null);
 
   // Re-check whether online payments are on, in case the server was just configured
   useEffect(() => { reloadConfig(); }, [reloadConfig]);
+
+  // A changed address needs a new delivery check
+  useEffect(() => { setArea(null); setAreaErr(''); }, [address.line1, address.city, address.state, address.zip]);
 
   // Pre-fill the email once the account has loaded (it may not be ready on first render)
   useEffect(() => {
@@ -91,8 +104,42 @@ export default function CheckoutScreen() {
     return ok;
   };
 
+  // "Use my current location" (phone GPS)
+  const shareLocation = async () => {
+    setLocating(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') { showToast('Location permission was denied. Please type the address instead.', 'error'); return; }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      setArea(null); setAreaErr('');
+      showToast('📍 Location added. We will deliver to this spot.', 'info');
+    } catch {
+      showToast('Could not get your location. Please type the address.', 'error');
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  // Address → delivery area check → payment
+  const checkArea = async () => {
+    setAreaErr('');
+    if (!config.deliveryCheck) { setStep('payment'); return; }
+    setChecking(true);
+    try {
+      const r = await deliveryApi.check({ line1: address.line1, city: address.city, state: address.state, zip: address.zip }, location);
+      setArea(r);
+      if (r.ok) setStep('payment');
+      else setAreaErr(r.message);
+    } catch (err) {
+      setAreaErr(errorMessage(err, 'Could not check the delivery area. Please try again.'));
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const next = () => {
-    if (step === 'address' && validateAddress()) setStep('payment');
+    if (step === 'address' && validateAddress()) checkArea();
     if (step === 'payment' && validatePayment()) setStep('review');
   };
 
@@ -115,6 +162,7 @@ export default function CheckoutScreen() {
         address: { ...address, email: address.email.trim() },
         paymentMethod: method,
         transactionId: method === 'googlepay' ? utr.trim() : undefined,
+        location,
       });
       orderId = order.id;
       // The order now holds the items, so the cart can be emptied
@@ -132,6 +180,11 @@ export default function CheckoutScreen() {
       router.replace(`/order/${order.id}`);
     } catch (err) {
       const msg = errorMessage(err, 'Could not place your order');
+      // Outside the delivery area: back to the address step with the reason
+      if (!orderId && err instanceof ApiError && err.status === 400 && /deliver|on the map/i.test(msg)) {
+        setAreaErr(msg); setArea(null); setStep('address');
+        return;
+      }
       showToast(msg, 'error');
       if (orderId) router.replace(`/order/${orderId}`);   // the order exists: show it with "Pay now"
       else setApiError(msg);
@@ -178,6 +231,11 @@ export default function CheckoutScreen() {
         {step === 'address' && (
           <Card style={{ gap: space.md }}>
             <Txt variant="heading">Delivery address</Txt>
+            {config.deliveryCheck && (
+              <Txt variant="small">🚚 We deliver within {config.deliveryRadiusKm} km of Pushpayan Nursery. Your address is checked before payment.</Txt>
+            )}
+            <Button title={location ? '📍 Using your current location' : '📍 Use my current location'}
+              variant="secondary" size="sm" loading={locating} onPress={shareLocation} />
             <View style={styles.twoCol}>
               <View style={{ flex: 1 }}><Input label="First name" placeholder="Asha" autoComplete="given-name" {...field('firstName')} /></View>
               <View style={{ flex: 1 }}><Input label="Last name" placeholder="Sharma" autoComplete="family-name" {...field('lastName')} /></View>
@@ -195,7 +253,12 @@ export default function CheckoutScreen() {
               <View style={{ flex: 1 }}><Input label="PIN code" placeholder="411001" keyboardType="number-pad" autoComplete="postal-code" {...field('zip')} /></View>
               <View style={{ flex: 1 }}><Input label="Country code" placeholder="IN" autoCapitalize="characters" maxLength={2} {...field('country')} /></View>
             </View>
-            <Button title="Continue to payment" size="lg" onPress={next} />
+            {areaErr ? (
+              <View style={[styles.note, { backgroundColor: colors.dangerSoft }]}>
+                <Txt variant="label" color={colors.danger}>🚫 {areaErr}</Txt>
+              </View>
+            ) : null}
+            <Button title={checking ? 'Checking delivery area…' : 'Continue to payment'} size="lg" loading={checking} onPress={next} />
           </Card>
         )}
 
@@ -245,6 +308,7 @@ export default function CheckoutScreen() {
                 {address.city}, {address.state} {address.zip} · {address.country}{'\n'}
                 {address.email}{address.phone ? ` · ${address.phone}` : ''}
               </Txt>
+              {area?.checked && area.ok ? <Txt variant="small" color={colors.primaryText}>✅ {area.message}</Txt> : null}
             </Card>
             <Card style={{ gap: 4 }}>
               <View style={styles.between}>

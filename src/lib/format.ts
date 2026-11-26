@@ -49,6 +49,18 @@ export function timeLeft(endsAt: string, now = Date.now()): TimeLeft {
   };
 }
 
+/** 'YYYY-MM-DD' (a date without a time) → "Mon, 7 Dec 2026", no time-zone shift */
+export const formatDay = (ymd: string | null | undefined, withYear = true) =>
+  !ymd ? '' : new Date(`${ymd.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-IN', {
+    weekday: 'short', day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC',
+  });
+
+/** Today as 'YYYY-MM-DD' in the phone's time zone, plus n days */
+export function isoDay(addDays = 0) {
+  const d = new Date(Date.now() + addDays * 86_400_000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 

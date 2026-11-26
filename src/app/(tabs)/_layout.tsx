@@ -1,4 +1,5 @@
-// Bottom tab bar. The Admin tab only appears for admin accounts.
+// Bottom tab bar. The Admin tab only appears for admin accounts and the
+// Deliveries tab only for delivery staff.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { Text, View, type ColorValue } from 'react-native';
@@ -27,7 +28,7 @@ const icon = (name: IconName) => ({ color, size }: { color: ColorValue; size: nu
 
 export default function TabLayout() {
   const { colors } = useTheme();
-  const { isAdmin } = useAuth();
+  const { isAdmin, isDelivery } = useAuth();
   const { totalItems } = useCart();
 
   return (
@@ -49,6 +50,8 @@ export default function TabLayout() {
                                               tabBarBadge: totalItems > 0 ? totalItems : undefined,
                                               tabBarBadgeStyle: { backgroundColor: colors.accent, fontFamily: fonts.semibold } }} />
       <Tabs.Screen name="profile"  options={{ title: 'Profile',       tabBarLabel: 'Profile',  tabBarIcon: icon('person-outline') }} />
+      <Tabs.Screen name="deliveries" options={{ title: 'My Deliveries', tabBarLabel: 'Deliveries', tabBarIcon: icon('bicycle-outline'),
+                                              ...(isDelivery ? {} : { href: null }) }} />
       <Tabs.Screen name="admin"    options={{ title: 'Admin',         tabBarLabel: 'Admin',    tabBarIcon: icon('settings-outline'),
                                               ...(isAdmin ? {} : { href: null }) }} />
     </Tabs>

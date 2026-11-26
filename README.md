@@ -12,11 +12,16 @@ those would log everyone out). Customers never see them.
 
 ## Features
 
+- **Sign in:** "Continue with Google", or register with a Gmail address and a strong
+  password, confirmed with a 6-digit code sent by email.
 - **Browse:** search, category filter and an endless grid of plants, pots and supplies.
+  Sold-out products show **Out of stock** and a **Notify me** button; the back-in-stock
+  email's Shop Now button opens the product right here in the app.
 - **Product page:** photo gallery, rating, care guide, video link, add to cart / buy now.
 - **Live auctions:** ticking countdowns, quick bid choices, bid history.
 - **Cart and checkout:** a 3-step checkout (address → payment → review). Prices are in
-  **₹ (INR)**; shipping and tax rules come from the server.
+  **₹ (INR)**; shipping and tax rules come from the server. The address (or the phone's
+  current location) must be within **40 km** of the nursery.
 - **Pay online with Razorpay:** UPI / Google Pay, cards, netbanking and wallets, all in
   Razorpay's own secure window. A closed window leaves the order saved with a **Pay now**
   button.
@@ -24,6 +29,12 @@ those would log everyone out). Customers never see them.
   and an admin approves it. Use this until Razorpay is set up.
 - **Profile:** My Bids (winning, outbid, won, lost) and My Orders with payment status;
   light/dark/system theme.
+- **Track order:** a 6-stage timeline (Order Confirmed → Nursery Quality Check → Safely
+  Packed → Out for Delivery / Ready for Pickup → Delivered → Plant Care Tips), the delivery
+  date, the delivery person's name with a Call button, and **Chat on WhatsApp** with the
+  order ID filled in. Refreshes by itself every few seconds.
+- **Deliveries tab (delivery staff only):** the orders assigned to you with address, phone,
+  products and Maps, and **Mark as Delivered**.
 - **Offline mode:** with no connection to the server, the app shows what it last loaded
   (catalogue, plant pages, auctions, your cart, bids and orders), marked
   "📡 Offline: Saved …". An "You're offline" bar appears, and the app reconnects by itself
@@ -32,6 +43,11 @@ those would log everyone out). Customers never see them.
 - **Server address setting** (Profile → Server): point the app at any backend without
   rebuilding it, e.g. a public address so it works over mobile data.
 - **Admin tab (admins only):**
+  - **Orders**: counts for today / check payment / to deliver / delivered / not paid, the
+    latest orders, and per order the stage, delivery date and delivery person; a pop-up
+    when a new order arrives
+  - **Delivery staff**: add or remove people (name, email, mobile)
+  - **In Stock / Out of Stock** per product, and 🔔 Notify for people waiting
   - stats and a weekly chart
   - approve or reject Google Pay payments, with an audit log
   - add, edit and delete products, with photos from the gallery
@@ -248,6 +264,14 @@ Builds happen in Expo's cloud (**EAS Build**), so you don't need a Mac or Androi
 - **Manual UPI payments** depend on an admin checking each transaction ID by hand.
 - **Promo codes:** the website's cart shows promo codes (CACTUS10 etc.), but the server
   never applies them, so the app leaves them out.
-- **No push notifications** yet. Order and payment updates appear when you refresh.
+- **No push notifications** yet. Tracking, Deliveries and the admin Orders list refresh
+  every few seconds while open; other screens update when you pull to refresh.
+- **Google sign-in needs the website online over https.** The app opens Google through
+  the website's address; Google doesn't accept `http://192.168.x.x`. Setup steps are in the
+  website README ("Sign in with Google").
+- **Opening products from email links** needs the installed app (APK). In Expo Go the
+  link opens the website instead.
+- **New native modules** (location, secure browser for Google, crypto): an APK built
+  before this change doesn't have them. Build a new one.
 - **Offline copies are snapshots.** Saved prices, auction bids and order statuses can be
   out of date; the app labels them "Saved …" and refreshes when the connection returns.

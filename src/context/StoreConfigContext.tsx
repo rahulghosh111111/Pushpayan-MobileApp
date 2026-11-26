@@ -11,6 +11,7 @@ import type { StoreConfig } from '@/lib/types';
 const DEFAULTS: StoreConfig = {
   currency: 'INR', shippingFreeFrom: 999, shippingFee: 99, taxRate: 0,
   onlinePayments: false, razorpayKeyId: null, upiId: null,
+  googleSignIn: false, googleStartUrl: null, deliveryCheck: false, deliveryRadiusKm: 40, whatsappNumber: null,
 };
 
 interface StoreConfigValue { config: StoreConfig; loaded: boolean; reload: () => Promise<void> }

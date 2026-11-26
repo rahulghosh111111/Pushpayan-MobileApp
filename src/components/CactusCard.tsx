@@ -20,7 +20,8 @@ export function CactusCard({ cactus }: { cactus: CactusListItem }) {
         <CactusImage url={cactus.thumbnailUrl} category={cactus.categoryName} style={styles.image} />
         <View style={styles.badges}>
           <Badge label={cactus.categoryName} tone="accent" />
-          {cactus.hasAuction && <Badge label="🔨 Live" tone="danger" />}
+          {cactus.hasAuction ? <Badge label="🔨 Live" tone="danger" />
+            : cactus.inStock === false ? <Badge label="Out of stock" tone="neutral" /> : null}
         </View>
       </View>
       <View style={styles.body}>
@@ -30,7 +31,7 @@ export function CactusCard({ cactus }: { cactus: CactusListItem }) {
         )}
         <View style={styles.footer}>
           <Txt variant="small">{cactus.hasAuction ? 'starts at' : 'price'}</Txt>
-          <Txt variant="title" color={colors.accentText} bold>{money(cactus.basePrice)}</Txt>
+          <Txt variant="title" color={!cactus.hasAuction && cactus.inStock === false ? colors.textMuted : colors.accentText} bold>{money(cactus.basePrice)}</Txt>
         </View>
       </View>
     </Pressable>

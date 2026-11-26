@@ -15,7 +15,7 @@ import { PAYMENT_LABELS, formatDate, money } from '@/lib/format';
 import { loadWithOfflineCopy, savedLabel, userKey } from '@/lib/offlineCache';
 import { radius, space } from '@/lib/theme';
 import type { OrderDetail } from '@/lib/types';
-import { orderStatusTone, paymentStatusLabel, paymentStatusTone } from '@/components/status';
+import { orderStatusLabel, orderStatusTone, paymentStatusLabel, paymentStatusTone } from '@/components/status';
 
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -52,7 +52,6 @@ export default function OrderScreen() {
   const pending  = order.paymentStatus === 'pending_verification';
   const rejected = order.paymentStatus === 'rejected';
   const unpaid   = order.paymentStatus === 'awaiting_payment';
-  const eta = new Date(new Date(order.createdAt).getTime() + 5 * 86_400_000).toISOString();
 
   // Re-open Razorpay for this order (the server reuses the same Razorpay order)
   const payNow = async () => {
@@ -116,11 +115,11 @@ export default function OrderScreen() {
             <Txt variant="heading" color={colors.primaryText}>{order.orderNumber}</Txt>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
-            <Badge label={order.status.replace(/_/g, ' ')} tone={orderStatusTone(order.status)} />
+            <Badge label={orderStatusLabel(order.status)} tone={orderStatusTone(order.status)} />
             <Badge label={paymentStatusLabel(order.paymentStatus)} tone={paymentStatusTone(order.paymentStatus)} />
           </View>
         </View>
-        <Txt variant="small">Placed {formatDate(order.createdAt)}{!pending && !rejected && !unpaid ? ` · expected by ${formatDate(eta)}` : ''}</Txt>
+        <Txt variant="small">Placed {formatDate(order.createdAt)}</Txt>
       </Card>
 
       <Card style={{ gap: space.sm }}>
@@ -155,7 +154,8 @@ export default function OrderScreen() {
         <Txt variant="muted">{PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod} · {paymentStatusLabel(order.paymentStatus)}</Txt>
       </Card>
 
-      <Button title="Continue shopping" size="lg" onPress={() => router.dismissTo('/')} />
+      <Button title="📍 Track order" size="lg" onPress={() => router.push(`/track/${order.id}`)} />
+      <Button title="Continue shopping" variant="secondary" onPress={() => router.dismissTo('/')} />
       <Button title="View my orders" variant="secondary" onPress={() => router.dismissTo({ pathname: '/profile', params: { tab: 'orders' } })} />
     </Screen>
   );

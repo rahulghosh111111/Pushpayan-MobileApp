@@ -63,6 +63,7 @@ export default function CartScreen() {
           <View style={{ flex: 1, gap: 2 }}>
             <Txt variant="title" numberOfLines={1}>{item.name}</Txt>
             <Txt variant="small">{item.categoryName} · {money(item.price)} each</Txt>
+            {item.inStock === false && <Txt variant="small" color={colors.danger}>Out of stock: remove it to check out</Txt>}
             <View style={styles.qtyRow}>
               <View style={[styles.stepper, { borderColor: colors.border }]}>
                 <Pressable onPress={() => change(item.cactusId, item.quantity - 1)} style={styles.stepBtn} accessibilityLabel={`Decrease ${item.name}`}>
@@ -95,7 +96,7 @@ export default function CartScreen() {
             Add {money(config.shippingFreeFrom - subtotal)} more for free shipping.
           </Txt>
         )}
-        <Button title="Proceed to checkout" size="lg" style={{ marginTop: space.lg }} onPress={() => router.push('/checkout')} />
+        <Button title="Proceed to checkout" size="lg" style={{ marginTop: space.lg }} disabled={items.some(i => i.inStock === false)} onPress={() => router.push('/checkout')} />
       </Card>
     </Screen>
   );

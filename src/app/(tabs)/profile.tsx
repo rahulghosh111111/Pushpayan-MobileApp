@@ -6,7 +6,7 @@ import { errorMessage } from '@/api/client';
 import { authApi } from '@/api/services';
 import { CactusImage } from '@/components/CactusImage';
 import { useNow } from '@/components/hooks';
-import { bidStatus, orderStatusTone, paymentStatusLabel, paymentStatusTone } from '@/components/status';
+import { bidStatus, orderStatusLabel, orderStatusTone, paymentStatusLabel, paymentStatusTone } from '@/components/status';
 import { ServerSettings } from '@/components/ServerSettings';
 import { Badge, Button, Card, EmptyState, Loading, Screen, Segmented, Txt } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -14,7 +14,7 @@ import { useOnReconnect } from '@/context/ConnectionContext';
 import { useTheme, type ThemePreference } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { confirmAsync } from '@/lib/dialogs';
-import { PAYMENT_LABELS, formatDate, initials, money, timeLeft } from '@/lib/format';
+import { PAYMENT_LABELS, formatDate, formatDay, initials, money, timeLeft } from '@/lib/format';
 import { loadWithOfflineCopy, savedLabel, userKey } from '@/lib/offlineCache';
 import { radius, space } from '@/lib/theme';
 import type { MyBid, MyOrder } from '@/lib/types';
@@ -141,7 +141,7 @@ export default function ProfileScreen() {
                   <Txt variant="title" bold>{money(order.total)}</Txt>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                  <Badge label={order.orderStatus.replace(/_/g, ' ')} tone={orderStatusTone(order.orderStatus)} />
+                  <Badge label={orderStatusLabel(order.orderStatus)} tone={orderStatusTone(order.orderStatus)} />
                   <Badge label={paymentStatusLabel(order.paymentStatus)} tone={paymentStatusTone(order.paymentStatus)} />
                 </View>
                 {order.paymentStatus === 'awaiting_payment' && (
@@ -156,6 +156,10 @@ export default function ProfileScreen() {
                 <Txt variant="small" numberOfLines={2}>
                   {order.items.map(i => `${i.name} × ${i.quantity}`).join(', ')}
                 </Txt>
+                {order.estimatedDelivery && order.orderStatus !== 'delivered' && (
+                  <Txt variant="small" color={colors.primaryText}>📅 Arrives {formatDay(order.estimatedDelivery, false)}</Txt>
+                )}
+                <Button title="📍 Track order" variant="secondary" size="sm" onPress={() => router.push(`/track/${order.id}`)} />
               </Card>
             ))
       )}

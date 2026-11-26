@@ -29,7 +29,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;                // sent as JSON
   form?: FormData;               // sent as multipart/form-data (image uploads)
   query?: Record<string, string | number | undefined | null>;

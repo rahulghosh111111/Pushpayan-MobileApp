@@ -1,21 +1,30 @@
-// Admin dashboard: stats, Google Pay payment verification and inventory.
+// Admin dashboard: orders (with counts, refreshed every few seconds and a
+// toast for new orders), stats, Google Pay payment verification, inventory
+// with In Stock / Out of Stock, and a link to the delivery staff list.
 // The backend checks the admin role on every request; this screen just hides
 // itself from everyone else.
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { RefreshControl, StyleSheet, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { errorMessage } from '@/api/client';
 import { adminApi } from '@/api/services';
 import { CactusImage } from '@/components/CactusImage';
-import { Badge, Button, Card, EmptyState, Input, Loading, Screen, Txt } from '@/components/ui';
+import { Badge, Button, Card, Chip, EmptyState, Input, Loading, Screen, Txt } from '@/components/ui';
+import { orderStatusLabel, orderStatusTone, paymentStatusLabel, paymentStatusTone } from '@/components/status';
+import { usePolling } from '@/components/usePolling';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { confirmAsync } from '@/lib/dialogs';
-import { formatDateTime, money } from '@/lib/format';
+import { formatDateTime, formatDay, money } from '@/lib/format';
 import { fonts, radius, space } from '@/lib/theme';
-import type { AdminStats, AuditEntry, CactusListItem, PendingOrder } from '@/lib/types';
+import type { AdminOrdersPage, AdminStats, AuditEntry, CactusListItem, OrderView, PendingOrder } from '@/lib/types';
+
+const VIEWS: { key: OrderView; label: string }[] = [
+  { key: 'today', label: 'Today' }, { key: 'verify', label: 'Check payment' }, { key: 'to_ship', label: 'To deliver' },
+  { key: 'delivered', label: 'Delivered' }, { key: 'unpaid', label: 'Not paid' }, { key: 'all', label: 'All' },
+];
 
 export default function AdminScreen() {
   const { colors } = useTheme();
@@ -32,21 +41,44 @@ export default function AdminScreen() {
   const [audit, setAudit]       = useState<Record<number, AuditEntry[]>>({});
   const [notes, setNotes]       = useState<Record<number, string>>({});
   const [acting, setActing]     = useState<number | null>(null);
+  // Orders
+  const [view, setView]         = useState<OrderView>('today');
+  const [orders, setOrders]     = useState<AdminOrdersPage | null>(null);
+  const newest                  = useRef<number | null>(null);
+  const viewRef                 = useRef<OrderView>('today');
+  // Stock alerts ("Notify me" counts per product)
+  const [alerts, setAlerts]     = useState<Record<string, number>>({});
+  const [stockBusy, setStockBusy] = useState<number | null>(null);
+
+  const loadOrders = useCallback(async (announce = false, which: OrderView = viewRef.current) => {
+    try {
+      const page = await adminApi.orders(which);
+      setOrders(page);
+      const all = await adminApi.orders('all');
+      const top = all.orders[0];
+      if (announce && top && newest.current != null && top.id > newest.current) showToast(`🛎️ New order ${top.orderNumber}: ${money(top.total)}`, 'info');
+      newest.current = Math.max(newest.current ?? 0, top?.id ?? 0);
+    } catch { /* the toast for load() covers errors */ }
+  }, [showToast]);
 
   const load = useCallback(async (refresh = false) => {
     if (!isAdmin) return;
     refresh ? setRefreshing(true) : setLoading(true);
-    const [s, p, inv] = await Promise.allSettled([adminApi.stats(), adminApi.pendingPayments(), adminApi.inventory()]);
+    const [s, p, inv, al] = await Promise.allSettled([adminApi.stats(), adminApi.pendingPayments(), adminApi.inventory(), adminApi.stockAlerts()]);
     if (s.status === 'fulfilled') setStats(s.value);
     if (p.status === 'fulfilled') setPending(p.value);
     if (inv.status === 'fulfilled') setCacti(inv.value.items);
+    if (al.status === 'fulfilled') setAlerts(al.value);
+    loadOrders();
     const failed = [s, p, inv].find(r => r.status === 'rejected');
     if (failed && failed.status === 'rejected') showToast(errorMessage(failed.reason, 'Some data failed to load'), 'error');
     setLoading(false);
     setRefreshing(false);
-  }, [isAdmin, showToast]);
+  }, [isAdmin, showToast, loadOrders]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // New orders and status changes show up every 15 seconds while this tab is open
+  usePolling(() => { loadOrders(true); adminApi.pendingPayments().then(setPending).catch(() => {}); }, 15_000, isAdmin);
 
   if (authLoading) return <Loading />;
   if (!isAdmin) {
@@ -97,6 +129,38 @@ export default function AdminScreen() {
     }
   };
 
+  const toggleStock = async (c: CactusListItem) => {
+    const next = c.inStock === false;
+    setStockBusy(c.id);
+    try {
+      const r = await adminApi.setStock(c.id, next);
+      setCacti(prev => prev.map(x => (x.id === c.id ? { ...x, inStock: next } : x)));
+      const waiting = alerts[c.id] ?? 0;
+      if (!next) showToast(`${c.name} marked Out of Stock`, 'info');
+      else if (r.notified) showToast(`${c.name} is back. Emailed ${r.notified} waiting customer${r.notified === 1 ? '' : 's'} 🔔`);
+      else if (waiting && !r.emailReady) showToast(`${c.name} is in stock, but email isn't set up, so ${waiting} waiting customer(s) were not emailed.`, 'error');
+      else showToast(`${c.name} is In Stock`);
+      adminApi.stockAlerts().then(setAlerts).catch(() => {});
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not change the stock'), 'error');
+    } finally {
+      setStockBusy(null);
+    }
+  };
+
+  const notifyWaiting = async (c: CactusListItem) => {
+    setStockBusy(c.id);
+    try {
+      const r = await adminApi.notifyWaiting(c.id);
+      showToast(`Emailed ${r.notified} customer${r.notified === 1 ? '' : 's'} about ${c.name} 🔔`);
+      adminApi.stockAlerts().then(setAlerts).catch(() => {});
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not send the emails'), 'error');
+    } finally {
+      setStockBusy(null);
+    }
+  };
+
   const filtered = cacti.filter(c => `${c.name} ${c.categoryName}`.toLowerCase().includes(search.trim().toLowerCase()));
   const chart = stats?.weeklyChart ?? [];
   const maxRevenue = Math.max(1, ...chart.map(d => d.revenue));
@@ -110,10 +174,46 @@ export default function AdminScreen() {
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primaryText} colors={[colors.primaryText]} />}>
       <View style={styles.between}>
-        <Txt variant="muted" style={{ flex: 1 }}>Manage inventory, verify payments, watch auctions.</Txt>
+        <Txt variant="muted" style={{ flex: 1 }}>Orders, deliveries, inventory and payments.</Txt>
         <Button title="Add product" size="sm" icon={<Ionicons name="add" size={16} color={colors.onPrimary} />}
           onPress={() => router.push('/admin/cactus-form')} />
       </View>
+
+      {/* ── Orders ── */}
+      <View style={styles.between}>
+        <Txt variant="heading">Orders</Txt>
+        <Button title="🚚 Delivery staff" variant="secondary" size="sm" onPress={() => router.push('/admin/delivery-staff')} />
+      </View>
+      <View style={styles.statGrid}>
+        {VIEWS.map(v => {
+          const selected = view === v.key;
+          return (
+            <Card key={v.key} onPress={() => { setView(v.key); viewRef.current = v.key; loadOrders(false, v.key); }}
+              style={[styles.countCard, selected && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+              <Txt variant="small" color={selected ? colors.onPrimary : colors.textMuted} style={styles.upper}>{v.label}</Txt>
+              <Txt variant="heading" color={selected ? colors.onPrimary : v.key === 'verify' && (orders?.counts.verify ?? 0) > 0 ? colors.warning : colors.text}>
+                {orders ? orders.counts[v.key] : '–'}
+              </Txt>
+            </Card>
+          );
+        })}
+      </View>
+      {orders && orders.orders.length === 0 && <Card><Txt variant="muted">📭 No orders here yet.</Txt></Card>}
+      {orders?.orders.slice(0, 10).map(o => (
+        <Card key={o.id} onPress={() => router.push(`/admin/order/${o.id}`)} style={{ gap: 4 }}>
+          <View style={styles.between}>
+            <Txt variant="title">{o.orderNumber}</Txt>
+            <Txt variant="title" color={colors.accentText}>{money(o.total)}</Txt>
+          </View>
+          <Txt variant="small" numberOfLines={1}>{o.firstName} {o.lastName} · {o.city}{o.distanceKm != null ? ` · ${o.distanceKm} km` : ''} · {formatDateTime(o.createdAt)}</Txt>
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Badge label={orderStatusLabel(o.status)} tone={orderStatusTone(o.status)} />
+            <Badge label={paymentStatusLabel(o.paymentStatus)} tone={paymentStatusTone(o.paymentStatus)} />
+            <Txt variant="small">{o.estimatedDelivery ? `📅 ${formatDay(o.estimatedDelivery, false)}` : 'No date'} · {o.deliveryPerson ? `🚚 ${o.deliveryPerson.name}` : 'Unassigned'}</Txt>
+          </View>
+        </Card>
+      ))}
+      {orders && orders.totalCount > 10 && <Txt variant="small" style={{ textAlign: 'center' }}>Showing the latest 10 of {orders.totalCount}. Open the website admin page for the full list.</Txt>}
 
       {/* ── Stats ── */}
       <View style={styles.statGrid}>
@@ -201,9 +301,17 @@ export default function AdminScreen() {
       {filtered.map(c => (
         <Card key={c.id} style={styles.invRow}>
           <CactusImage url={c.thumbnailUrl} category={c.categoryName} style={styles.thumb} emojiSize={20} />
-          <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flex: 1, gap: 4 }}>
             <Txt variant="label" numberOfLines={1}>{c.name}</Txt>
             <Txt variant="small">{c.categoryName} · {money(c.basePrice)}{c.hasAuction ? ' · 🔨 auction' : ''}</Txt>
+            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Chip label={stockBusy === c.id ? '…' : c.inStock === false ? 'Out of Stock' : 'In Stock'} selected={c.inStock !== false}
+                onPress={stockBusy === null ? () => toggleStock(c) : undefined} />
+              {(alerts[c.id] ?? 0) > 0 && (
+                <Chip label={`🔔 ${alerts[c.id]} waiting${c.inStock !== false ? ' · Notify' : ''}`}
+                  onPress={c.inStock !== false && stockBusy === null ? () => notifyWaiting(c) : undefined} />
+              )}
+            </View>
           </View>
           <Ionicons name="eye-outline" size={20} color={colors.textMuted} onPress={() => router.push(`/cactus/${c.id}`)} accessibilityLabel={`View ${c.name}`} />
           <Ionicons name="create-outline" size={20} color={colors.primary} onPress={() => router.push({ pathname: '/admin/cactus-form', params: { id: String(c.id) } })} accessibilityLabel={`Edit ${c.name}`} />
@@ -218,6 +326,7 @@ const styles = StyleSheet.create({
   between:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   statCard: { flexBasis: '47%', flexGrow: 1, gap: 2 },
+  countCard: { flexBasis: '30%', flexGrow: 1, gap: 2, padding: space.md },
   upper:    { textTransform: 'uppercase', letterSpacing: 1 },
   chart:    { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 124 },
   barCol:   { alignItems: 'center', gap: 4, flex: 1 },

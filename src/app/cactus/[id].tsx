@@ -13,6 +13,7 @@ import { useOnReconnect } from '@/context/ConnectionContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { careTipsFor } from '@/lib/careTips';
+import { ProductExtras } from '@/components/ProductExtras';
 import { useAuth } from '@/context/AuthContext';
 import { loadWithOfflineCopy, savedLabel } from '@/lib/offlineCache';
 import { formatDateTime, money, timeLeft } from '@/lib/format';
@@ -34,6 +35,7 @@ export default function CactusDetailScreen() {
   // "Notify me" for sold-out products (null = unknown / logged out)
   const [notifyOn, setNotifyOn]   = useState<boolean | null>(null);
   const [notifying, setNotifying] = useState(false);
+  const [tipsOpen, setTipsOpen]   = useState(false);   // care guide starts closed
 
   const [cactus, setCactus]     = useState<CactusDetail | null>(null);
   const [auction, setAuction]   = useState<AuctionInfo | null>(null);
@@ -247,11 +249,24 @@ export default function CactusDetailScreen() {
         </Card>
       )}
 
-      {/* ── Care guide ── */}
+      {/* ── Non-refundable (every product) ── */}
+      <View style={[styles.notice, { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft }]}>
+        <Txt style={{ fontSize: 16 }}>🚫</Txt>
+        <Txt variant="small" color={colors.accentSoftText} style={{ flex: 1 }}>
+          <Txt variant="small" bold color={colors.accentSoftText}>Non-refundable product. </Txt>
+          All Pushpayan products are non-refundable. You can cancel an order until it leaves the nursery.
+        </Txt>
+      </View>
+
+      {/* ── Care guide (tap to open) ── */}
       {tips.length > 0 && (
         <Card style={{ gap: space.md }}>
-          <Txt variant="heading">Care guide</Txt>
-          {tips.map(tip => (
+          <Pressable onPress={() => setTipsOpen(o => !o)} accessibilityRole="button" accessibilityState={{ expanded: tipsOpen }}
+            style={styles.between}>
+            <Txt variant="heading">🌱 Care tips</Txt>
+            <Ionicons name={tipsOpen ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textMuted} />
+          </Pressable>
+          {tipsOpen && tips.map(tip => (
             <View key={tip.title} style={{ flexDirection: 'row', gap: space.md }}>
               <Txt style={{ fontSize: 22 }}>{tip.icon}</Txt>
               <View style={{ flex: 1 }}>
@@ -262,6 +277,9 @@ export default function CactusDetailScreen() {
           ))}
         </Card>
       )}
+
+      {/* ── Related, recently viewed, categories ── */}
+      <ProductExtras product={cactus} />
     </Screen>
   );
 }
@@ -274,4 +292,5 @@ const styles = StyleSheet.create({
   timer:     { alignItems: 'flex-end', padding: space.md, borderRadius: radius.md },
   bidGrid:   { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   notified:  { padding: space.md, borderRadius: radius.md, alignItems: 'center' },
+  notice:    { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', padding: space.md, borderRadius: radius.md, borderWidth: 1 },
 });

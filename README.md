@@ -33,6 +33,10 @@ those would log everyone out). Customers never see them.
   Packed → Out for Delivery / Ready for Pickup → Delivered → Plant Care Tips), the delivery
   date, the delivery person's name with a Call button, and **Chat on WhatsApp** with the
   order ID filled in. Refreshes by itself every few seconds.
+- **Cancel order** from My Orders or the tracking screen, until the order leaves the nursery.
+  All products are non-refundable (shown on product pages, checkout and the cancel prompt).
+- **Product page extras:** related products, recently viewed, shop by category, and care
+  tips that open when tapped.
 - **Deliveries tab (delivery staff only):** the orders assigned to you with address, phone,
   products and Maps, and **Mark as Delivered**.
 - **Offline mode:** with no connection to the server, the app shows what it last loaded

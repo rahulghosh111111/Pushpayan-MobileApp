@@ -18,6 +18,7 @@ import { careTipsFor } from '@/lib/careTips';
 import { formatDateTime, formatDay, money } from '@/lib/format';
 import { radius, space } from '@/lib/theme';
 import type { Tracking } from '@/lib/types';
+import { CANCEL_RULE, NON_REFUNDABLE, cancelOrderFlow } from '@/lib/cancelOrder';
 
 const STAGE_ICONS: Record<string, string> = {
   confirmed: '🧾', quality_check: '🔍', packed: '📦', out_for_delivery: '🚚', ready_for_pickup: '🏡', delivered: '🏠', care_tips: '🌱',
@@ -32,6 +33,7 @@ export default function TrackScreen() {
   const [data, setData] = useState<Tracking | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const last = useRef<Tracking | null>(null);
 
   const load = useCallback(async (live = false) => {
@@ -52,7 +54,7 @@ export default function TrackScreen() {
   }, [orderId, showToast]);
 
   useEffect(() => { if (isLoggedIn) load(); }, [isLoggedIn, load]);
-  usePolling(() => load(true), 8_000, isLoggedIn && data?.status !== 'delivered');
+  usePolling(() => load(true), 8_000, isLoggedIn && data?.status !== 'delivered' && data?.status !== 'cancelled');
 
   if (authLoading) return <Loading />;
   if (!isLoggedIn) {
@@ -63,6 +65,17 @@ export default function TrackScreen() {
   if (!data) return <Loading />;
 
   const delivered = data.status === 'delivered';
+  const cancelled = data.status === 'cancelled';
+  const cancel = async () => {
+    setCancelling(true);
+    try {
+      if (await cancelOrderFlow(data)) { showToast(`${data.orderNumber} cancelled`, 'info'); await load(); }
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not cancel the order'), 'error');
+    } finally {
+      setCancelling(false);
+    }
+  };
   const categories = [...new Set(data.items.map(i => i.categoryName ?? 'default'))];
 
   return (
@@ -77,13 +90,19 @@ export default function TrackScreen() {
         <Badge label={orderStatusLabel(data.status)} tone={orderStatusTone(data.status)} />
       </View>
 
-      {data.paymentStatus === 'awaiting_payment' && (
+      {cancelled && (
+        <Card style={{ backgroundColor: colors.cardAlt, gap: 4 }}>
+          <Txt variant="label">✖ You cancelled this order{data.cancelledAt ? ` on ${new Date(data.cancelledAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}. It will not be delivered.</Txt>
+          <Txt variant="small">{NON_REFUNDABLE}</Txt>
+        </Card>
+      )}
+      {!cancelled && data.paymentStatus === 'awaiting_payment' && (
         <Card style={{ backgroundColor: colors.warningSoft, borderColor: colors.warningSoft, gap: space.sm }}>
           <Txt variant="label" color={colors.warning}>⏳ Not paid yet. Tracking starts once payment is done.</Txt>
           <Button title="Pay now" variant="accent" size="sm" onPress={() => router.push(`/order/${data.id}`)} />
         </Card>
       )}
-      {data.paymentStatus === 'pending_verification' && (
+      {!cancelled && data.paymentStatus === 'pending_verification' && (
         <Card style={{ backgroundColor: colors.warningSoft, borderColor: colors.warningSoft }}>
           <Txt variant="label" color={colors.warning}>⏳ We're checking your Google Pay payment. The order is confirmed once it's verified.</Txt>
         </Card>
@@ -96,8 +115,10 @@ export default function TrackScreen() {
 
       {/* Delivery date + delivery person */}
       <Card style={{ gap: space.sm }}>
-        <Txt variant="small" style={styles.upper}>{delivered ? 'Delivered' : 'Estimated delivery'}</Txt>
-        {delivered ? (
+        <Txt variant="small" style={styles.upper}>{delivered ? 'Delivered' : cancelled ? 'Order status' : 'Estimated delivery'}</Txt>
+        {cancelled ? (
+          <Txt variant="heading" color={colors.textMuted}>✖ Cancelled</Txt>
+        ) : delivered ? (
           <Txt variant="heading" color={colors.primaryText}>🎉 {data.deliveredAt ? new Date(data.deliveredAt).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Delivered'}</Txt>
         ) : data.estimatedDelivery ? (
           <Txt variant="heading" color={colors.heading}>📅 {formatDay(data.estimatedDelivery)}</Txt>
@@ -149,6 +170,15 @@ export default function TrackScreen() {
           );
         })}
       </Card>
+
+      {/* Cancel */}
+      {data.cancellable && (
+        <Card style={{ gap: space.sm }}>
+          <Txt variant="title">Changed your mind?</Txt>
+          <Txt variant="small">{CANCEL_RULE} {NON_REFUNDABLE}</Txt>
+          <Button title="Cancel order" variant="secondary" loading={cancelling} onPress={cancel} />
+        </Card>
+      )}
 
       {/* WhatsApp help */}
       <Card style={{ gap: space.sm }}>

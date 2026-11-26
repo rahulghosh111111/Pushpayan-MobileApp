@@ -23,7 +23,8 @@ import type { AdminOrdersPage, AdminStats, AuditEntry, CactusListItem, OrderView
 
 const VIEWS: { key: OrderView; label: string }[] = [
   { key: 'today', label: 'Today' }, { key: 'verify', label: 'Check payment' }, { key: 'to_ship', label: 'To deliver' },
-  { key: 'delivered', label: 'Delivered' }, { key: 'unpaid', label: 'Not paid' }, { key: 'all', label: 'All' },
+  { key: 'delivered', label: 'Delivered' }, { key: 'unpaid', label: 'Not paid' }, { key: 'cancelled', label: 'Cancelled' },
+  { key: 'all', label: 'All' },
 ];
 
 export default function AdminScreen() {
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
   between:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   statCard: { flexBasis: '47%', flexGrow: 1, gap: 2 },
-  countCard: { flexBasis: '30%', flexGrow: 1, gap: 2, padding: space.md },
+  countCard: { flexBasis: '22%', flexGrow: 1, gap: 2, padding: space.md },
   upper:    { textTransform: 'uppercase', letterSpacing: 1 },
   chart:    { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 124 },
   barCol:   { alignItems: 'center', gap: 4, flex: 1 },

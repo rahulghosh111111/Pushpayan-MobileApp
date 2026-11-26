@@ -332,6 +332,7 @@ export default function CheckoutScreen() {
             {apiError ? <Txt variant="label" color={colors.danger}>⚠️ {apiError}</Txt> : null}
             <Button title={method === 'razorpay' ? `Pay ${money(totals.total)}` : `Place order · ${money(totals.total)}`}
               variant="accent" size="lg" loading={placing} onPress={placeOrder} />
+            <Txt variant="small" style={{ textAlign: 'center' }}>🚫 All products are non-refundable. You can cancel until the order leaves the nursery.</Txt>
             <Txt variant="small" style={{ textAlign: 'center' }}>Ordering as {user?.username}</Txt>
           </>
         )}

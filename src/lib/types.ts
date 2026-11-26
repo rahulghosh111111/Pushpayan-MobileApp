@@ -56,7 +56,7 @@ export interface MyBid {
 
 // New orders use 'razorpay' or 'googlepay'. The others only appear on old orders.
 export type PaymentMethod = 'razorpay' | 'googlepay' | 'card' | 'paypal' | 'applepay';
-export type PaymentStatus = 'awaiting_payment' | 'paid' | 'pending_verification' | 'rejected';
+export type PaymentStatus = 'awaiting_payment' | 'paid' | 'pending_verification' | 'rejected' | 'cancelled';
 
 /** GET /api/config: shop-wide settings decided by the server. */
 export interface StoreConfig {
@@ -98,6 +98,7 @@ export interface MyOrder {
   transactionId: string | null; rejectionNote: string | null; total: number; paymentMethod: PaymentMethod;
   createdAt: string; items: OrderLine[];
   estimatedDelivery?: string | null;   // 'YYYY-MM-DD' set by the shop
+  cancellable?: boolean;               // the customer can still cancel it
 }
 
 export interface Address {
@@ -140,10 +141,12 @@ export interface Tracking {
   items: OrderItemFull[];
   stages: TrackingStage[];
   whatsappUrl: string | null;
+  cancellable: boolean;
+  cancelledAt: string | null;
 }
 
 // ── Admin: orders and delivery staff ──
-export type OrderView = 'today' | 'verify' | 'to_ship' | 'delivered' | 'unpaid' | 'all';
+export type OrderView = 'today' | 'verify' | 'to_ship' | 'delivered' | 'unpaid' | 'cancelled' | 'all';
 export interface AdminOrder {
   id: number; orderNumber: string; username: string; status: string; paymentStatus: PaymentStatus; paymentMethod: PaymentMethod;
   transactionId: string | null; total: number; createdAt: string; estimatedDelivery: string | null; deliveredAt: string | null;

@@ -15,6 +15,7 @@ import { useTheme, type ThemePreference } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { confirmAsync } from '@/lib/dialogs';
 import { PAYMENT_LABELS, formatDate, formatDay, initials, money, timeLeft } from '@/lib/format';
+import { cancelOrderFlow } from '@/lib/cancelOrder';
 import { loadWithOfflineCopy, savedLabel, userKey } from '@/lib/offlineCache';
 import { radius, space } from '@/lib/theme';
 import type { MyBid, MyOrder } from '@/lib/types';
@@ -35,6 +36,23 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);   // showing the offline copy
+  const [cancelling, setCancelling] = useState<number | null>(null);
+
+  const cancelOrder = async (order: MyOrder) => {
+    setCancelling(order.id);
+    try {
+      if (await cancelOrderFlow(order)) {
+        showToast(`${order.orderNumber} cancelled`, 'info');
+        setOrders(prev => prev.map(o => (o.id === order.id
+          ? { ...o, status: 'cancelled', orderStatus: 'cancelled', cancellable: false, paymentStatus: o.paymentStatus === 'awaiting_payment' ? 'cancelled' : o.paymentStatus }
+          : o)));
+      }
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not cancel the order'), 'error');
+    } finally {
+      setCancelling(null);
+    }
+  };
 
   useEffect(() => { if (params.tab === 'orders' || params.tab === 'bids') setTab(params.tab); }, [params.tab]);
 
@@ -142,12 +160,12 @@ export default function ProfileScreen() {
                 </View>
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                   <Badge label={orderStatusLabel(order.orderStatus)} tone={orderStatusTone(order.orderStatus)} />
-                  <Badge label={paymentStatusLabel(order.paymentStatus)} tone={paymentStatusTone(order.paymentStatus)} />
+                  {order.orderStatus !== 'cancelled' && <Badge label={paymentStatusLabel(order.paymentStatus)} tone={paymentStatusTone(order.paymentStatus)} />}
                 </View>
-                {order.paymentStatus === 'awaiting_payment' && (
+                {order.paymentStatus === 'awaiting_payment' && order.orderStatus !== 'cancelled' && (
                   <Txt variant="small" color={colors.warning}>💳 Not paid yet · tap to pay now</Txt>
                 )}
-                {order.paymentStatus === 'pending_verification' && (
+                {order.paymentStatus === 'pending_verification' && order.orderStatus !== 'cancelled' && (
                   <Txt variant="small" color={colors.warning}>⏳ Verifying your payment · UTR {order.transactionId}</Txt>
                 )}
                 {order.paymentStatus === 'rejected' && order.rejectionNote && (
@@ -159,7 +177,13 @@ export default function ProfileScreen() {
                 {order.estimatedDelivery && order.orderStatus !== 'delivered' && (
                   <Txt variant="small" color={colors.primaryText}>📅 Arrives {formatDay(order.estimatedDelivery, false)}</Txt>
                 )}
-                <Button title="📍 Track order" variant="secondary" size="sm" onPress={() => router.push(`/track/${order.id}`)} />
+                <View style={{ flexDirection: 'row', gap: space.sm }}>
+                  <Button title="📍 Track order" variant="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push(`/track/${order.id}`)} />
+                  {order.cancellable && (
+                    <Button title="✖ Cancel" variant="ghost" size="sm" loading={cancelling === order.id} onPress={() => cancelOrder(order)} />
+                  )}
+                </View>
+                {order.cancellable && <Txt variant="small">Products are non-refundable.</Txt>}
               </Card>
             ))
       )}

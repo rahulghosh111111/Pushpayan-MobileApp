@@ -62,6 +62,20 @@ export default function AdminOrderScreen() {
   if (!order) return <Screen><EmptyState emoji="📦" title="Order not found" actionLabel="Back" onAction={() => router.back()} /></Screen>;
 
   const paid = order.paymentStatus === 'paid';
+  if (order.status === 'cancelled') {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: order.orderNumber }} />
+        <Card style={{ gap: space.sm }}>
+          <Txt variant="heading">{order.firstName} {order.lastName}</Txt>
+          <Badge label="Cancelled" tone="neutral" />
+          <Txt variant="muted">✖ The customer cancelled this order. Do not pack or deliver it.{paid ? ' It was paid; products are non-refundable.' : ''}</Txt>
+          {order.items.map(i => <Txt key={i.cactusId} variant="small">• {i.name} × {i.quantity}</Txt>)}
+          <Txt variant="label" color={colors.accentText}>{money(order.total)}</Txt>
+        </Card>
+      </Screen>
+    );
+  }
   const setStage = async (value: string) => {
     if (value === order.status) return;
     if (value === 'delivered' && !(await confirmAsync('Mark as delivered?', `${order.orderNumber} for ${order.firstName} ${order.lastName}`, 'Delivered'))) return;

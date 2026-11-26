@@ -4,7 +4,8 @@ import type { Tone } from './ui';
 export const orderStatusTone = (s: string): Tone =>
   s === 'confirmed' || s === 'delivered' ? 'success'
   : s === 'pending' ? 'warning'
-  : s === 'payment_failed' || s === 'cancelled' ? 'danger'
+  : s === 'payment_failed' ? 'danger'
+  : s === 'cancelled' ? 'neutral'
   : s === 'out_for_delivery' || s === 'ready_for_pickup' ? 'accent'
   : s === 'processing' || s === 'shipped' || s === 'quality_check' || s === 'packed' ? 'info' : 'neutral';
 
@@ -12,7 +13,7 @@ export const orderStatusLabel = (s: string) =>
   ({
     pending: 'Pending', confirmed: 'Confirmed', quality_check: 'Quality check', packed: 'Packed',
     out_for_delivery: 'Out for delivery', ready_for_pickup: 'Ready for pickup', delivered: 'Delivered',
-    payment_failed: 'Payment failed',
+    payment_failed: 'Payment failed', cancelled: 'Cancelled',
   } as Record<string, string>)[s] ?? s.replace(/_/g, ' ');
 
 /** Stages the admin can move a paid order to, in order */
@@ -36,6 +37,7 @@ export const paymentStatusLabel = (s: string) =>
     awaiting_payment: 'Not paid yet',
     pending_verification: 'Pending verification',
     rejected: 'Payment rejected',
+    cancelled: 'Cancelled',
   } as Record<string, string>)[s] ?? s;
 
 export const bidStatus: Record<string, { label: string; tone: Tone }> = {

@@ -67,6 +67,8 @@ export const orderApi = {
   pay:    (id: number) => api<{ orderId: number; razorpay: RazorpayParams }>(`/api/orders/${id}/pay`, { method: 'POST' }),
   /** Timeline, delivery date, delivery person: only for the customer who ordered */
   tracking: (id: number) => api<Tracking>(`/api/orders/${id}/tracking`),
+  /** Cancel (until it leaves the nursery). Products are non-refundable. */
+  cancel:   (id: number) => api<{ cancelled: boolean; orderNumber: string }>(`/api/orders/${id}/cancel`, { method: 'POST' }),
 };
 
 export const deliveryApi = {
